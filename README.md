@@ -1,4 +1,4 @@
-# 9M2PJU-ESP32-S3-AdBlocker
+# ESP32-S3-AdBlocker
 
 A **Pi-hole-style DNS ad-blocker** for the **ESP32-S3 (N16R8)** — 16 MB flash, 8 MB octal PSRAM.
 
