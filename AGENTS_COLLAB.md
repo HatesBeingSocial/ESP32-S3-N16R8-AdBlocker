@@ -173,7 +173,20 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     github.com/HatesBeingSocial/ESP32-S3-N16R8-AdBlocker (**SHA-256
     object format** — local repo re-inited to match). `.gitignore`
     covers `.pio`, `src/secrets.h`, `.cache/`, `compile_commands.json`,
-    `s.json`, `nul`, `*.zip`, `__pycache__/`.
+    `s.json`, `nul`, `*.zip`, `__pycache__/`, `tools/*.key`.
+    **Note:** the working-tree `.gitignore` was observed reverting to an old
+    version twice — a `tools/hooks/pre-commit` guard now hard-blocks secret
+    files regardless. Every clone must run `git config core.hooksPath tools/hooks`
+    once (see AGENTS.md → Secrets guard).
+14. **Repo identity cleanup (2026-12-23)** — README fully rewritten for the
+    current feature set (was a stale "port, untested" doc); LICENSE copyright
+    → `HatesBeingSocial`; `src/blocklist_pubkey.h` regenerated with the
+    owner's own ECDSA P-256 keypair (private key at `tools/blocklist_signing.key`,
+    gitignored — add it as the `BLOCKLIST_SIGN_KEY` repo secret for signed
+    blocklist updates); firmware header comment de-ported. `AGENTS.md` gained
+    the AGENTS_COLLAB maintenance rule + a Secrets guard section;
+    `tools/hooks/pre-commit` blocks secret files even if `.gitignore` reverts
+    (enable per clone: `git config core.hooksPath tools/hooks`).
 
 ## 5. Conventions & rules
 

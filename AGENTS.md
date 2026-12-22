@@ -11,6 +11,19 @@
 - Commit `AGENTS_COLLAB.md` together with the code changes it describes (one commit, not a separate docs commit later).
 - If two agents' edits to `AGENTS_COLLAB.md` conflict on merge/pull, resolve by keeping both entries — never drop another agent's change-log entry.
 
+## Secrets guard
+
+A pre-commit hook lives at `tools/hooks/pre-commit` and refuses to commit
+`secrets.h`, `*.key`, `*.pem`, `.env*`, etc. — even if `.gitignore` is wrong.
+Git hooks are per-clone, so **run this once on every machine/clone**:
+
+```bash
+git config core.hooksPath tools/hooks
+```
+
+If a commit fails with "pre-commit: BLOCKED", the staged file is a secret —
+un-day it (`git restore --staged <file>`); do not bypass the hook.
+
 ## Git
 
 - **NEVER push to GitHub** (or any remote). Commits stay local unless the user explicitly asks to push.

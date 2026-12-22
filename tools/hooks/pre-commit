@@ -1,0 +1,23 @@
+#!/bin/sh
+# Pre-commit guard: refuse to commit secrets or local-only artifacts,
+# regardless of .gitignore state. Enable per clone with:
+#   git config core.hooksPath tools/hooks
+#
+# Patterns are intentionally broad - better to block a harmless file than
+# leak credentials.
+
+BLOCKED='(^|/)secrets\.h$|\.key$|\.pem$|id_rsa|\.env($|\.)|blocklist_signing\.key'
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$staged" ]; then
+  exit 0
+fi
+
+bad=$(printf '%s\n' "$staged" | grep -E "$BLOCKED" || true)
+if [ -n "$bad" ]; then
+  echo "pre-commit: BLOCKED - refusing to commit secret/local-only files:"
+  printf '%s\n' "$bad" | sed 's/^/  /'
+  echo "If a file is legitimately safe, rename it or adjust this hook."
+  exit 1
+fi
+exit 0
