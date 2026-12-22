@@ -1,0 +1,199 @@
+# AGENTS_COLLAB.md — Agent Handoff & Change Log
+
+Read this before making changes. It documents the architecture, every
+feature/change implemented so far, and the gotchas that will bite you.
+`AGENTS.md` holds git rules; `README.md` holds user-facing build docs.
+
+---
+
+## 1. Project
+
+ESP32-S3 (**N16R8**: 16 MB quad flash + 8 MB OCTAL PSRAM) network-wide
+DNS ad-blocker. The device is a DNS server (UDP+TCP :53) that filters
+queries against a signed domain blocklist (bloom filter in PSRAM),
+custom rules, rewrites, per-client bans/aliases, and serves a single-page
+dashboard + captive setup portal over HTTP.
+
+- Firmware: `src/main.cpp` (~4700 lines, Arduino framework)
+- Dashboard HTML/JS/CSS: `src/dashboard_html.h` (single PROGMEM string,
+  ~800 lines — markup + `<style>` + `<script>` all inline)
+- Pure helpers + host tests: `src/qol_util.h`, `test/test_qol.cpp`
+- Blocklist tooling: `tools/build_blocklist.py`, `tools/sign_blocklist.py`
+- `data/blocklist.bin` is the LittleFS image content (flashed to the
+  `littlefs` partition); `docs/` is the GitHub Pages site.
+
+## 2. Build / flash / test
+
+PlatformIO. **Always pass an explicit env** — bare `pio run` also builds
+`native` (host tests) which fails without g++.
+
+```bash
+pio run -e s3 -e s3-usb      # build both firmware envs
+pio run -e s3 -t upload --upload-port COM3   # flash (see env note)
+pio test -e native           # host unit tests for qol_util.h
+```
+
+- `s3` = serial logs on UART0 bridge (the "UART"/COM port). **Use this
+  env for this board's COM3.** `s3-usb` = logs on native USB-OTG pins.
+- `platformio.ini` documents both; `board_build.filesystem = littlefs`,
+  `partitions.csv` defines app/littlefs/storage.
+- `pio` may not be on PATH in all shells: `~/.platformio/penv/Scripts/pio.exe`.
+
+## 3. Firmware architecture (src/main.cpp)
+
+### DNS datapath
+- `handleDns()` — UDP :53. `parseQuery()` → dedup (`queryStatDedup`,
+  2.5 s retry window) → ban/allowlist/blocklist check → rewrite answer
+  (`buildRewriteAnswer`) → else forward upstream.
+- Forwarded queries get their DNS ID rewritten to the `pending[]` slot
+  index; `pollUpstream()` restores the original ID on reply. `pending[]`
+  is transport-agnostic in principle (clientIP/port/origID/qtype/dom).
+- `forwardUpstreamSync()` — blocking UDP relay used by TCP DNS clients
+  (`handleTcpDns`, single global `tcpDnsClient`).
+- `DNS_BUF_SIZE=1232` (EDNS), `MAX_PENDING=32`, `MAX_CLIENTS=96`.
+
+### Upstream resolver
+- `DNS_PRESETS[]` table (~line 130): named presets — `cf` (1.1.1.1,
+  **default**), `cfmal`, `cfam`, `google`, `adguard`, `adguardfam`,
+  `quad9`, `opendns`, `mullvad`, plus `builtin`/`router`/`custom` modes
+  (`UpstreamMode`, `UP_PRESET`). `UPSTREAM_FALLBACK` = 1.1.1.1.
+- Persisted in `/upstream.cfg` (LittleFS); `/api/config` GET+POST,
+  backup export/import all round-trip `dns_mode`+`dns_ip`.
+- **All upstream traffic is plain UDP :53.** DoT/DoH was researched and
+  spec'd (see §6) but NOT implemented — no TLS DNS client exists.
+
+### Blocking & rewrites
+- Blocklist: signed `.bin` in LittleFS → bloom filter in PSRAM
+  (`numHashes`, `isBlocked`). Remote fetch gated by
+  `REMOTE_FETCH_IDLE_MS` (3 s DNS idle). `WiFiClientSecure` used with
+  `setInsecure()` for blocklist/fwcheck downloads.
+- Rewrites: `RewriteEntry` table, `rewriteFind`/`rewriteFindKind`,
+  kinds A/AAAA/CNAME-alias; TTL ≤30 s, require SNTP sync. Persisted.
+- Aliases (client names): `src/aliases.cpp/.h`, `/alias` endpoint.
+
+### Stats & logging (PSRAM)
+- `DnsLogEnt` ring (`dnsLogBuf`, `DNS_LOG_CAP`) — per-query log served at
+  `/dnslog`. Entry fields include `ts` (epoch or boot-uptime if
+  unsynced — dashboard treats `ts<=1600000000` as "up H:MM:SS").
+- `BlockStatEnt queryStatBuf` (`QUERYSTAT_CAP=512`, `STAT_PROBE=8`) —
+  per-(domain,client-ip) counters **`a`=allowed, `b`=blocked,
+  `f`=failed, `w`=rewritten**. `DL_*` enum: ALLOWED=0, BLOCKED=1,
+  FAILED=2, **REWRITTEN=3** (stats-only; dnsLog still logs rewrites as
+  ALLOWED+reason 6). Served at `/querystats`.
+- **`QD_MAGIC` MUST be bumped whenever `DnsLogEnt`/`BlockStatEnt` layout
+  changes** — `qdLoad()` reads the buffer raw; wrong size = snapshot
+  discarded. Currently `QD3`.
+- `totalAllowed/Blocked/Rewritten`, `totalDomains` etc. in `stats.json`
+  (`/stats.json`, `/api/stats`).
+
+### Web server & auth
+- `WebServer web` on :80. Captive-portal routes (`/`, `/wifiscan`,
+  `/settxpower`, `/save-wifi`, portal redirect helpers) registered in
+  portal mode; dashboard routes in normal mode.
+- Auth: SHA-256(salt||password) verifier in LittleFS, default
+  `admin`/`admin` (`DEFAULT_AUTH_USER/PASS`), session cookie + CSRF
+  token, 5-bad-tries/60 s brute-force brake. OTA password is *derived*,
+  shown on dashboard.
+- Backup: `/api/settings/export|import` — excludes WiFi creds + dashboard
+  password, validated, staged writes.
+- Factory reset via BOOT button (~5 s) or `/factoryreset`.
+
+### Dashboard (`src/dashboard_html.h`)
+Single HTML doc: `<style>` then markup then `<script>`. Sections (tabs):
+Overview, Query Log (`#dnslog`), Statistics (`#qstats`), Blocklist &
+rules (`#lists`), Rewrites (`#rewrites`), Clients (`#clients`),
+Settings (`#settings`), Device (`#device`).
+
+JS conventions: `const $=id=>...`, `el(tag,text,class)`, `api(path,data)`
+(fetch wrapper w/ auth+token), `toast()`, `fmt()`. State vars prefixed
+per-section (`dl*`, `qs*`, `c*`). Sections lazy-load on tab switch
+(`loadDnsLog`, `loadQStats`); dnslog+qstats re-poll every 3 s while open.
+
+**After ANY `<script>` edit, regenerate the check file** (brace/paren
+balance gate used before builds):
+
+```bash
+python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re.search(r'<script>(.*)</script>',h,re.S);open('dash_check.js','w',encoding='utf-8').write(m.group(1))"
+```
+
+## 4. Implemented changes (chronological, latest last)
+
+1. **Broken blacklist/whitelist/rewrite fix** — root cause was a 23-line
+   debug `LOG`/table dump inside `handleDns()` printing on every query
+   (Serial0 UART bridge blocked the network stack). Removed; verified
+   live via API. *Lesson: never log per-packet on Serial0.*
+2. **Deep-red blocking color** — `--bad`/`--s-blocked`/`--bad-ink`/
+   `--bad-wash` vars reworked in both themes (light `#b91c1c`, dark
+   `#dc2626`/`#f87171`).
+3. **Typography overhaul** — modern scale: body 15px/1.55, h2 17px/600,
+   h3 13.5px, hero 56px, uppercase tracked table headers, tabular-nums
+   on numeric cells, mono stack w/ fallbacks.
+4. **Logout button** — was `ghost` class; now standard `<button>` style.
+5. **Header pills** — pill row = IP (device IP, dotless) · resolver
+   (`pUp`, keeps dot) · date (`pDate`, `fmtDateLong` → `22 Dec, 2026`) ·
+   time (`pTime`, `fmtTime12` → `02:32:05 PM`, 12-h). Mobile ≤700px hides
+   date+time. `blkState` hero badge is now `.badge.solid` — solid green
+   (on) / amber (paused w/ auto-resume) / red (paused ∞), no dot.
+6. **DNS preset selector** — see §3. Plain-DNS banner removed
+   (`plainBanner`, `plainFallback` hardcode deleted); `pUp` shows
+   resolver name+IP.
+7. **Rename modal** — client Rename uses in-UI `#rnDlg`/`#rnForm`/
+   `#rnName` (was `prompt()`). Empty = delete name (`del:1`), unchanged
+   = no-op. CSS ~line 115, JS ~line 569.
+8. **Captive-portal TX-power popup** — gear button + modal in
+   `portalPage()`; POST `/settxpower` (no auth, portal is open) validates
+   via `applyTxPower`/`saveTxPowerCfg`, applies live + persists
+   `/txpower.cfg`. Portal still forces 8.5 dBm on setup AP at boot.
+9. **Query-log JSON bug fix** — `handleDnsLog` emitted `"q":1","r":`.
+   `/dnslog` returned malformed JSON → silent `try/catch` → empty table.
+   Fixed quoting; *always hexdump-verify new JSON endpoints*.
+10. **Query-log dates/filters** — `fmtDate`/`fmtStamp` → `15-Jan-26`;
+    pre-sync entries show `up H:MM:SS` and are excluded from date filter.
+    Toolbar filters: client **combobox** (`#dlCombo`, searches
+    IP/name/MAC — `dlClientMap` built from `last.clients` + log, zero
+    MACs `00:00:..` treated as absent), result `<select>`, date input,
+    free-text **suggestive search** (`#dlSug`, suggestions = domains+IPs
+    from log, only while typing, substring match; reason removed from
+    haystack → matches domain/IP/result). Timestamp cell = two lines:
+    date then `02:32:05 PM` (12-h + seconds, selected-TZ aware via
+    shifted-Date UTC getters).
+11. **Timezone control** — label `UTC` + native `<select id=tzOff>`;
+    options are `+05:30 Mumbai` style (no `UTC` prefix; 0-offset city =
+    `London`). *A modal picker was built then reverted at user request.*
+12. **Statistics page** — `Top` number input (10..`qsData.cap`=512,
+    default max) limits rows; `Rewritten` segment button + table column;
+    per-count color coding (`.qc-g/.qc-b/.qc-w/.qc-ac` → good/bad/warn/
+    accent ink vars). Required firmware `BlockStatEnt.w` + `DL_REWRITTEN`
+    (§3) — rewrites no longer inflate `a` in per-domain stats (global
+    `totalAllowed` still counts them).
+13. **Git/GitHub** — repo live at
+    github.com/HatesBeingSocial/ESP32-S3-N16R8-AdBlocker (**SHA-256
+    object format** — local repo re-inited to match). `.gitignore`
+    covers `.pio`, `src/secrets.h`, `.cache/`, `compile_commands.json`,
+    `s.json`, `nul`, `*.zip`, `__pycache__/`.
+
+## 5. Conventions & rules
+
+- `AGENTS.md`: **never push to GitHub unless explicitly asked**; **no
+  `Co-Authored-By` trailer** — plain commit messages only.
+- Match existing code style: compact one-liners in dashboard JS, `el()`
+  helper, no new comments unless needed.
+- Secrets live only in `src/secrets.h` (gitignored template →
+  `secrets.example.h` is the committed copy).
+- Verify dashboard edits: regenerate `dash_check.js`, check brace/paren
+  balance, build **both** envs, flash `s3` to COM3.
+- Device may sit in captive-portal mode (`S3AdBlock-Setup` @
+  192.168.4.1) when its saved Wi-Fi is gone — flash still works; HTTP
+  verification needs the portal flow or restored Wi-Fi.
+
+## 6. Known gaps / future work
+
+- **DoT/DoH encrypted upstream DNS** — fully spec'd, not implemented:
+  extend `pending[]` w/ transport field, `pollDot()`/`pollDoh()` pumps,
+  one TLS session at a time (~50 KB heap), cascade DoT→DoH→UDP,
+  root-CA bundle via `setCACert`, `encstate` in stats.json so the UI can
+  honestly report plain-vs-encrypted. Phase 1 = DoT only.
+- Heap is the binding constraint for TLS (~118 KB free; mbedTLS record
+  buffers fixed at 16 KB each in Arduino core).
+- Serial0 (UART bridge) produces no output in some setups — don't rely
+  on it for debugging; HTTP endpoints are authoritative.
