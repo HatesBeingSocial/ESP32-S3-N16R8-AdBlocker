@@ -1,6 +1,9 @@
 # AGENTS_COLLAB.md — Agent Handoff & Change Log
 
-Read this before making changes. It documents the architecture, every
+> **Maintenance rule (also in `AGENTS.md`):** every agent must read this file
+> before starting work and update it before finishing — append a dated entry to
+> §4 for every code/config/behavior change, and keep the earlier sections
+> describing the *current* state. Commit it together with the changes. It documents the architecture, every
 feature/change implemented so far, and the gotchas that will bite you.
 `AGENTS.md` holds git rules; `README.md` holds user-facing build docs.
 
