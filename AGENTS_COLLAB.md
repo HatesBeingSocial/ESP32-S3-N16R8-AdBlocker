@@ -194,6 +194,15 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     to `actions/checkout@v6` — v6.0.3+ detects the repo hash algorithm via
     the API and runs `git init --object-format=sha256`. Do not downgrade
     below v6.0.3.
+16. **Blocklist auto-update setup (2026-12-23)** — verified the whole
+    chain: firmware default URL → Pages `docs/blocklist.bin[+.sig]`,
+    idle-gated 1/6/12/24 h schedule, ECDSA verify vs `blocklist_pubkey.h`.
+    Found `docs/blocklist.bin.sig` was stale (signed with the pre-`84b743b`
+    key) — re-signed with `tools/blocklist_signing.key` (restored locally,
+    gitignored) and verified VALID against the committed pubkey. Still
+    needed outside the repo: enable GitHub Pages (main /docs) and add the
+    `BLOCKLIST_SIGN_KEY` Actions secret (PEM contents of the signing key)
+    so `sync-pages.yml`/`release.yml` produce signed builds.
 
 ## 5. Conventions & rules
 
