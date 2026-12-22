@@ -187,6 +187,13 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     the AGENTS_COLLAB maintenance rule + a Secrets guard section;
     `tools/hooks/pre-commit` blocks secret files even if `.gitignore` reverts
     (enable per clone: `git config core.hooksPath tools/hooks`).
+15. **CI checkout SHA-256 fix (2026-12-23)** — repo uses SHA-256 object
+    format (`extensions.objectformat=sha256`); `actions/checkout@v5` ran
+    plain `git init` (SHA-1) and fetch failed with "mismatched algorithms".
+    Bumped all three workflows (`ci.yml`, `release.yml`, `sync-pages.yml`)
+    to `actions/checkout@v6` — v6.0.3+ detects the repo hash algorithm via
+    the API and runs `git init --object-format=sha256`. Do not downgrade
+    below v6.0.3.
 
 ## 5. Conventions & rules
 
