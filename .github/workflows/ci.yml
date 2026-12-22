@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          pip install platformio
+
+      - name: Create stub secrets.h
+        run: cp src/secrets.example.h src/secrets.h
+
+      - name: Build firmware (S3 N16R8, UART console + native-USB console)
+        run: pio run -e s3 -e s3-usb
+
+      - name: Run blocklist tests
+        run: |
+          pip install cryptography
+          python3 tools/test_build_blocklist.py
+
+      - name: Run native unit tests
+        run: pio test -e native
+
+      - name: Build default blocklist
+        run: |
+          mkdir -p data
+          python3 tools/build_blocklist.py data/blocklist.bin
+
+      - name: Build filesystem image
+        run: pio run -e s3 -t buildfs
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: firmware
+          path: |
+            .pio/build/s3/firmware.bin
+            .pio/build/s3/bootloader.bin
+            .pio/build/s3/partitions.bin
+          retention-days: 7
+
+      - name: Upload blocklist artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: blocklist
+          path: data/blocklist.bin
+          retention-days: 7
