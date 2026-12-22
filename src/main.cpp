@@ -1,41 +1,41 @@
-// S3 AdBlock - DNS sinkhole + web dashboard for the ESP32-S3 (N16R8:
-// 16 MB flash + 8 MB octal PSRAM). Port of the ESP32-C3 AdBlocker project.
+// S3 AdBlock - DNS ad-blocker + web dashboard for the ESP32-S3 (N16R8:
+// 16 MB flash + 8 MB octal PSRAM).
 //
 // Blocklist = sorted 40-bit FNV-1a hashes in flash, binary-searched.
-// A Bloom filter in internal SRAM skips flash for the vast majority of
+// A Bloom filter in RAM (internal SRAM or PSRAM by size) skips flash for
+// the vast majority of
 // non-blocked queries. Collected/retained data (query log, query stats,
 // client table) lives in PSRAM; the hash table itself stays on flash.
 //
-// S3 port notes:
-//  - BOOT button is GPIO0 (not GPIO9). It is a strapping pin, so holding it at
-//    power-on enters the ROM download mode: WiFi reset is a 5 s press while running.
-//  - Bloom filters live in internal SRAM only (RAM-only policy); larger
-//    filters that do not fit run without a bloom and use flash lookups.
-//  - Default WiFi TX power raised to 15 dBm (no SuperMini antenna/thermal quirk).
-//  - Dual-OTA layout on 16 MB: no single-app variant needed.
-// Async upstream forwarding handles multiple concurrent queries.
-// TCP DNS support for truncated/DNSSEC fallback.
-// Dashboard at http://s3adblock.local with Basic Auth + CSRF token.
+// Design notes:
+//  - BOOT button is GPIO0 (a strapping pin): WiFi reset is a 5 s press
+//    while running; hold at power-on enters ROM download mode.
+//  - Async upstream forwarding handles multiple concurrent queries;
+//    TCP DNS on port 53 for truncated/DNSSEC fallback.
+//  - Dashboard at http://s3adblock.local with Basic Auth (salted SHA-256
+//    verifier, default admin/admin) + CSRF token + brute-force brake.
+//  - All upstream DNS is plain UDP :53 (named presets: Cloudflare,
+//    Google, AdGuard, Quad9, OpenDNS, Mullvad, router, custom).
+//  - Signed blocklist updates (ECDSA P-256, optional enforcement).
 //
-// Improvements over the original:
-//  - Async DNS forwarding (no more blocking on upstream replies)
-//  - Bloom filter pre-filter in RAM + small hot-domain cache
+// Feature list:
+//  - Bloom filter pre-filter + small hot-domain cache
 //  - AAAA sinkhole (blocked IPv6 queries answered with ::, not leaked)
 //  - TCP DNS on port 53
-//  - Dashboard auth (Basic Auth, default admin/admin, changeable in the UI;
-//    header CSRF token + brute-force brake; /auth.cfg v2 stores a salted
-//    SHA-256 verifier, never the plaintext password)
 //  - Network OTA gated by a derived password (shown on the dashboard)
-//  - Signed blocklist updates (ECDSA P-256, optional enforcement)
-//  - Configurable upstream DNS (built-in Quad9 / router / custom, persisted)
+//  - Configurable upstream DNS presets (persisted in /upstream.cfg)
 //  - Pause/resume blocking (Pi-hole-style disable with auto-resume)
 //  - Client table with LRU eviction + persistent MAC/IP aliases
 //  - Decoupled ban storage (independent of client table)
+//  - DNS rewrites (A/AAAA answers, CNAME aliases, expiring, SNTP-gated)
+//  - Per-domain query stats + ring-buffer query log (PSRAM)
 //  - JSON config backup/restore (secrets excluded, validated, staged writes)
 //  - WebUI reboot + typed-confirmation factory reset (blocklist/OTA kept)
 //  - Manual firmware update check against GitHub releases
-//  - BOOT-button WiFi reset + robust captive portal (scan, escaping, retry)
-//  - TX-power fallback to 8.5 dBm if the configured power will not associate
+//  - BOOT-button WiFi reset + robust captive portal (scan, TX-power popup)
+//  - TX-power selection 2-19.5 dBm + WiFi power-save toggle
+//  - Optional static IP for the device itself
+//  - Optional DHCP server (hands out the S3 as DNS for plug-and-play)
 //  - Upstream reply validation (source + txid) + sorted-list validation
 //  - Idle-gated remote blocklist fetch (deferred until DNS is quiet;
 //    the download itself still blocks DNS - schedule off-peak)
@@ -43,8 +43,6 @@
 //    bad/empty feeds rejected, live list kept on failure)
 //  - millis() wraparound-safe timing
 //  - Blocklist v1 format with header validation (magic + version + hash_bytes)
-//  - WiFiManager captive portal for first-boot WiFi config
-//  - Optional DHCP server (hands out the S3 as DNS for plug-and-play)
 //  - ETag/Cache-Control for dashboard HTML
 //  - Logging macros (silence with -DNDEBUG)
 //  - Custom domains sorted + binary-searched

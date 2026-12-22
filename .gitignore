@@ -10,3 +10,4 @@ __pycache__/
 s.json
 nul
 *.zip
+tools/*.key
