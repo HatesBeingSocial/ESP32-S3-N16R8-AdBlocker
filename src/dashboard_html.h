@@ -275,7 +275,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=hint id=otaInfo style=margin-top:0>ArduinoOTA password: <b class=mono id=otaPw>…</b></div>
 <p class=hint>For <code>pio run -t upload</code> or <code>curl -T firmware.bin esp32://OTA_PASSWORD@s3adblock.local</code>. The password is derived from your login credentials - it is not your dashboard password.</p></div>
 <div class=card><h3>System</h3><div id=devSys></div></div>
-<div class=card><h3>Maintenance</h3><div class=row><button id=flush>Flush DNS cache</button><button id=reboot>Reboot</button><button id=forget class=danger>Forget Wi-Fi</button></div>
+<div class=card><h3>Maintenance</h3><div class=row><button id=flush>Flush DNS cache</button><button id=devReboot>Reboot</button><button id=forget class=danger>Forget Wi-Fi</button></div>
 <h3 style=margin-top:14px>Factory reset</h3><div class=row><button id=factory class=danger>Factory reset</button></div>
 <p class=hint>Erases Wi-Fi credentials, dashboard login, upstream DNS, custom rules, rewrites, bans, aliases, timezone and update settings, then reboots into the setup portal. The blocklist is kept.</p>
 <h3 style=margin-top:14px>Change password</h3><div class=row><input id=pCur type=password placeholder=current autocomplete=current-password aria-label="Current password"><input id=pNew type=password placeholder="new (10+ characters)" autocomplete=new-password aria-label="New password"><button id=pSave>Change</button></div></div>
@@ -331,6 +331,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.queryS
  catch(x){err.textContent='Can\'t reach the device.';err.hidden=false}finally{b.disabled=false}};
 $('dnsflush').onclick=()=>api('/api/dnscacheflush');
 $('reboot').onclick=()=>{if(confirm('Reboot the device now? The dashboard will disconnect for a few seconds.'))api('/api/reboot')};
+$('devReboot').onclick=$('reboot').onclick;
 $('logout').onclick=async()=>{try{await post('/api/logout')}catch(e){}apiUser='';apiPass='';apiToken='';try{sessionStorage.removeItem('ab.hist')}catch(e){}location.reload()};
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
 function sv(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e}
@@ -622,7 +623,7 @@ async function checkUpdate(){$('upCheck').hidden=true;updState('↻','Checking f
  catch(e){updState('!','Couldn\'t check for updates',e.message);$('upCheck').hidden=false}}
 $('upCheck').onclick=checkUpdate;
 $('fwUpload').onclick=()=>{if(confirm('Flash this firmware? The device reboots and rolls back if the new firmware is unhealthy.'))upload('/api/firmware','fwFile')};
-$('flush').onclick=()=>api('/api/cache/flush');
+$('flush').onclick=()=>api('/api/dnscacheflush');
 $('reboot').onclick=()=>{if(confirm('Reboot the device?'))api('/api/reboot')};
 $('forget').onclick=()=>{if(confirm('Forget Wi-Fi and reboot into the setup access point?'))api('/api/wifi/forget')};
 

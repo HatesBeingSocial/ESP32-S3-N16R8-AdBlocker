@@ -38,6 +38,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.queryS
  catch(x){err.textContent='Can\'t reach the device.';err.hidden=false}finally{b.disabled=false}};
 $('dnsflush').onclick=()=>api('/api/dnscacheflush');
 $('reboot').onclick=()=>{if(confirm('Reboot the device now? The dashboard will disconnect for a few seconds.'))api('/api/reboot')};
+$('devReboot').onclick=$('reboot').onclick;
 $('logout').onclick=async()=>{try{await post('/api/logout')}catch(e){}apiUser='';apiPass='';apiToken='';try{sessionStorage.removeItem('ab.hist')}catch(e){}location.reload()};
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
 function sv(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e}
@@ -329,7 +330,7 @@ async function checkUpdate(){$('upCheck').hidden=true;updState('↻','Checking f
  catch(e){updState('!','Couldn\'t check for updates',e.message);$('upCheck').hidden=false}}
 $('upCheck').onclick=checkUpdate;
 $('fwUpload').onclick=()=>{if(confirm('Flash this firmware? The device reboots and rolls back if the new firmware is unhealthy.'))upload('/api/firmware','fwFile')};
-$('flush').onclick=()=>api('/api/cache/flush');
+$('flush').onclick=()=>api('/api/dnscacheflush');
 $('reboot').onclick=()=>{if(confirm('Reboot the device?'))api('/api/reboot')};
 $('forget').onclick=()=>{if(confirm('Forget Wi-Fi and reboot into the setup access point?'))api('/api/wifi/forget')};
 

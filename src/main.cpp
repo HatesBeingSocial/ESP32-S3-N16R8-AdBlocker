@@ -4897,12 +4897,7 @@ void setup() {
     delay(500);
     ESP.restart();
   });
-  web.on("/api/cache/flush", HTTP_POST, []() {
-    if (!checkAuth()) { requireAuth(); return; }
-    if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
-    cacheClear();
-    web.send(200, "text/plain", "DNS cache flushed");
-  });
+  web.on("/api/cache/flush", HTTP_POST, handleDnsCacheFlush);  // legacy alias
   web.on("/dnslog", HTTP_GET, handleDnsLog);
   web.on("/dnslogclear", HTTP_POST, handleDnsLogClear);
   web.on("/dnslogpause", HTTP_POST, handleDnsLogPause);

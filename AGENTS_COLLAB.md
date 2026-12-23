@@ -368,13 +368,18 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     rewritten; rewritten rows get no Allow/Block quick-action (rewrites
     override both). `dash_check.js` regenerated, balance verified, both
     envs build.
-30. **Flush DNS button + `/api/dnscacheflush` (2026-12-23)** — header
-    ghost button (theme → Flush DNS → Reboot → Log out) POSTs the new
+30. **Flush DNS buttons unified on `/api/dnscacheflush` (2026-12-23)** —
+    header ghost button (theme → Flush DNS → Reboot → Log out) and the
+    Device-page Maintenance "Flush DNS cache" button both POST the new
     endpoint, which clears the blocklist result cache (`cacheClear()`)
-    and zeroes the query-retry dedup window. Note: the device does not
-    cache upstream answers — this flushes *device-side* lookup caches
-    only; client DNS caches still need flushing on the clients
-    themselves. Both envs build.
+    and zeroes the query-retry dedup window. The older
+    `/api/cache/flush` route is kept as an alias of the same handler.
+    Also fixed an id collision: the header `#reboot` had shadowed the
+    Maintenance `#reboot` (dead button) — the latter is now `#devReboot`
+    sharing the same handler. Note: the device does not cache upstream
+    answers — this flushes *device-side* lookup caches only; client DNS
+    caches still need flushing on the clients themselves. Both envs
+    build.
 
 ## 5. Conventions & rules
 
