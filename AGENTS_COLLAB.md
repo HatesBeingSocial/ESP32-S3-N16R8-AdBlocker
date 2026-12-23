@@ -277,6 +277,20 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     WebServer parses uploads byte-at-a-time (`Parsing.cpp`,
     `HTTP_UPLOAD_BUFLEN`=1436) — uploads are slow by design; the feeds
     keep the device alive, they don't speed it up.
+20. **Boot-loop root cause (2026-12-23)** — commit 19's WDT "fix" itself
+    caused a deterministic ~44 s reboot loop: `esp_task_wdt_add()` was
+    called on loopTask directly, but the Arduino `loopTask` wrapper only
+    feeds the watchdog when the core's `loopTaskWDTEnabled` flag is set —
+    and ONLY `enableLoopWDT()` sets it (the sketch never called it, so
+    loopTask was never watched before). Subscribed-but-never-fed →
+    guaranteed panic one timeout after boot. Symptoms: clients/web UI
+    drop every ~44 s, RAM-only `authSession` dies → every refresh returns
+    to login. Diagnosed via temporary loop-section timing + a monitor
+    task (no stall found → loop() was healthy; the feed flag was the
+    bug). Fix: subscribe via `enableLoopWDT()` inside the re-init block
+    (`src/main.cpp` ~line 4463). Verified: 90 s+ serial soak, zero WDT
+    events, dashboard 200. The 30 s timeout + per-chunk feeds from
+    change 19 remain valid for genuine long stalls.
 
 ## 5. Conventions & rules
 

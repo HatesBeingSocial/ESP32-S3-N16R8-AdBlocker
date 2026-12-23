@@ -4561,11 +4561,16 @@ void setup() {
   // Blocklist commit/OTA legitimately stalls the loop for tens of seconds
   // (LittleFS scans, TLS fetch, multi-MB writes). The default 5 s task
   // watchdog would reboot mid-write and lose the upload - relax it to 30 s;
-  // genuine hangs still trip it. Re-init and re-subscribe this task plus
-  // the idle tasks the core config normally watches.
+  // genuine hangs still trip it.
+  //
+  // IMPORTANT: subscribe via enableLoopWDT(), not a bare esp_task_wdt_add().
+  // The Arduino loopTask wrapper only feeds the watchdog when the core's
+  // loopTaskWDTEnabled flag is set - and only enableLoopWDT() sets it.
+  // A bare add() leaves the task subscribed but never fed -> guaranteed
+  // reboot one timeout after boot.
   esp_task_wdt_deinit();
   if (esp_task_wdt_init(30, true) == ESP_OK) {
-    esp_task_wdt_add(xTaskGetCurrentTaskHandle());
+    enableLoopWDT();
 #if CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0
     esp_task_wdt_add(xTaskGetIdleTaskHandleForCPU(0));
 #endif
