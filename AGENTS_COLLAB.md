@@ -409,11 +409,10 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     regenerated, balance verified, both envs build.
 33. **Query Types page restyle (2026-12-23)** — section renamed "Query
     statistics" → "Query Types"; each `[data-qs]` filter button now gets
-    its own pressed color via `.seg button.on[data-qs=*]` rules using the
-    existing wash/ink vars (added `--good-wash` to light + both dark
-    theme blocks since only bad/warn/info washes existed): allowed=green,
-    blocked=red, failed=amber, rewritten=accent, All keeps default
-    accent fill. "Top" label → "Show"; `qsInfo` text now reads
+    its own pressed color via `.seg button.on[data-qs=*]` rules in the
+    `.allowbtn` outline style (`--raised` bg + colored border/text, not
+    filled): allowed=green, blocked=red, failed=amber, rewritten=accent,
+    All=accent outline. "Top" label → "Show"; `qsInfo` text now reads
     "Show N: …" and sits beside the Show dropdown; "Reset counters" →
     "Reset Counters" moved to the row's right edge via
     `margin-left:auto`. `dash_check.js` regenerated, balance verified,
