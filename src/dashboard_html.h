@@ -485,7 +485,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
   tile('Queries',compact(d.queries),lastRate===null?'since boot':lastRate+' per min now',qr,'var(--s-allowed)'),
   tile('Blocked',compact(d.blocked),pct(d.blocked,d.queries)+'% of queries',br,'var(--s-blocked)'),
   tile('Rewrites',fmt(rw.items.length),fmt(d.rewritten)+' answered since boot'+(rwLive.length?' · next expiry '+left(rwNext):' · none active')+(rw.items.length>rwLive.length?' · '+(rw.items.length-rwLive.length)+' pending clock':'')),
-  tile('Blocklist',compact(bl.entries),'domains '+(bl.inMemory?'in PSRAM':'from flash')),
+  tile('Blocklist',compact(bl.entries),'domains on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')),
   tile('Clients',fmt(s.clients.length),s.clients.filter(c=>c.banned).length+' banned'));
  // Chart legend + chart
  const lp=r[r.length-1];$('qLegend').replaceChildren(key('var(--s-allowed)','allowed',lp?Math.round(lp.a)+'/min':'–',1),key('var(--s-blocked)','blocked',lp?Math.round(lp.b)+'/min':'–',1));drawChart();
@@ -502,7 +502,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
  if(!s.upstreams.length){const tr=el('tr'),td=el('td','No lookups forwarded yet','hint');td.colSpan=3;tr.append(td);$('ups').tBodies[0].append(tr)}
  // Blocklist
  const st=el('div',undefined,'badge is-warn');st.append(el('i',undefined,'dot'),'Last update: '+bl.lastResult);
- const dl=el('dl',undefined,'kv');for(const [k,v] of [['Domains',fmt(bl.entries)+(bl.inMemory?' (in PSRAM)':' (from flash)')],['Next update',bl.time]])dl.append(el('dt',k),el('dd',v));
+ const dl=el('dl',undefined,'kv');for(const [k,v] of [['Domains',fmt(bl.entries)+' on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')],['Next update',bl.time]])dl.append(el('dt',k),el('dd',v));
  $('blInfo').replaceChildren(dl,el('div',undefined,'row'));$('blInfo').lastChild.append(st);
  if(document.activeElement!==$('blUrl'))$('blUrl').value=bl.url;
  if(document.activeElement!==$('blInterval'))$('blInterval').value=String(bl.intervalH||24);
@@ -536,10 +536,11 @@ function render(s){const d=s.dns,bl=s.blocklist;
  $('fwV').textContent=fwT?mb(fwU)+' of '+mb(fwT)+' used':'—';
  $('fwB').style.width=fwT?Math.max(2,Math.min(100,fwP))+'%':'0%';$('fwB').style.background=fwP>90?'var(--bad)':'var(--accent)';
  const blU=s.blsize||0,blP=ft?100*blU/ft:0;
- $('blV').textContent=ft?mb(blU)+' of '+mb(ft)+' flash used':'—';
+ $('blV').textContent=ft?mb(blU)+' of '+mb(ft)+' LittleFS':'—';
  $('blB').style.width=ft?Math.max(2,Math.min(100,blP))+'%':'0%';$('blB').style.background=blP>90?'var(--bad)':'var(--s-blocked)';
  const bm=s.bloomsz||0,bmPsram=/PSRAM/.test(s.bloomTxt||''),bmDen=bmPsram?(s.psramTotal||hpTot):hpTot,bmP=bmDen?100*bm/bmDen:0;
- $('bloomV').textContent=bm?kb(bm)+' KB'+(bmPsram?' in PSRAM':' in SRAM'):'off';
+ const bmTxt=bm>=1048576?mb(bm):(bm>=1024?kb(bm)+' KB':bm+' B');
+ $('bloomV').textContent=bm?(bmTxt+(bmDen?' of '+mb(bmDen):'')+(bmPsram?' PSRAM':' SRAM')):'off';
  $('bloomB').style.width=bmP?Math.max(2,Math.min(100,bmP))+'%':'0%';$('bloomB').style.background=bmP>30?'var(--warn)':'var(--good)';
  const bc=s.bloomChecks||0;
  $('bloomDiag').textContent=bc?fmt(bc)+' suffix checks · '+fmt(s.bloomMisses)+' skipped flash · '+fmt(s.flashChecks)+' flash lookups · theory fpr '+(s.bloomFpr*100).toFixed(2)+'%':'no lookups yet';

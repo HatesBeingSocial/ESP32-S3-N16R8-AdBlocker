@@ -5,7 +5,7 @@ import sys, os, struct, tempfile, math
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_blocklist import (
-    fnv64, fnv40, norm, optimal_k, bloom_positions,
+    fnv64, fnv40, norm, is_valid_domain, collapse_subdomains, optimal_k, bloom_positions,
     HASH_BYTES, MASK, FNV_OFFSET, FNV_PRIME, MAGIC, VERSION, HEADER_SIZE
 )
 
@@ -44,6 +44,18 @@ check('norm strips trailing dot', norm('evil.com.') == 'evil.com')
 check('norm strips leading *.', norm('*.wildcard.com') == 'wildcard.com')
 check('norm keeps bare domain', norm('example.net') == 'example.net')
 check('norm keeps multi-level', norm('a.b.c.d') == 'a.b.c.d')
+check('norm keeps www.com intact', norm('www.com') == 'www.com')
+
+# ---- domain validation & subdomain collapsing ----
+check('valid bare domain', is_valid_domain('example.com'))
+check('valid underscore label', is_valid_domain('_dmarc.example.com'))
+check('invalid ipv4 literal', not is_valid_domain('1.2.3.4'))
+check('invalid double dot', not is_valid_domain('a..example.com'))
+check('invalid bare tld', not is_valid_domain('com'))
+kept, dropped = collapse_subdomains({
+    'example.com', 'ads.example.com', 'a.b.example.com', 'other.net', 'x.other.net'
+})
+check('collapse drops redundant subdomains', set(kept) == {'example.com', 'other.net'} and dropped == 3)
 
 # ---- optimal_k ----
 check('optimal_k(0, ...) = 0', optimal_k(0, 1024) == 0)
@@ -137,6 +149,45 @@ check('ads.example.com hash in table', expected_hash in hashes)
 # Verify a non-blocked domain is NOT in the hash table
 not_blocked = fnv40(b'google.com')
 check('google.com hash NOT in table', not_blocked not in hashes)
+
+# ---- Default hash-only (PSRAM bloom) & subdomain collapsing CLI test ----
+print('\nDefault PSRAM-only output tests:')
+with tempfile.NamedTemporaryFile(suffix='.txt', mode='w', delete=False) as tf:
+    tf.write('[Adblock Plus 2.0]\n')
+    tf.write('0.0.0.0 ads.example.com\n')
+    tf.write('sub.ads.example.com\n')
+    tf.write('a.b.ads.example.com\n')
+    tf.write('127.0.0.1 1.2.3.4\n')
+    tf.write('tracker.evil.net\n')
+    test_hosts_psram = tf.name
+with tempfile.NamedTemporaryFile(suffix='.bin', delete=False) as tf:
+    test_bin_psram = tf.name
+
+r2 = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'build_blocklist.py'),
+                     test_bin_psram, test_hosts_psram],
+                    capture_output=True, text=True)
+check('default build exits 0', r2.returncode == 0)
+with open(test_bin_psram, 'rb') as f:
+    pdata = f.read()
+p_nh, p_bb = struct.unpack('<II', pdata[6:14])
+p_k = pdata[14]
+check('default bloom_bits = 0 (PSRAM-only)', p_bb == 0 and p_k == 0)
+check('default collapses subdomains to 2 hashes', p_nh == 2)
+check('default file size = header + hashes only', len(pdata) == HEADER_SIZE + p_nh * HASH_BYTES)
+check('default prints per-source stats', 'parsed |' in r2.stdout and 'kept (-' in r2.stdout and 'collapsed)' in r2.stdout)
+
+# --no-collapse keeps subdomains
+r3 = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'build_blocklist.py'),
+                     test_bin_psram, test_hosts_psram, '--no-collapse'],
+                    capture_output=True, text=True)
+with open(test_bin_psram, 'rb') as f:
+    ncdata = f.read()
+nc_nh = struct.unpack('<I', ncdata[6:10])[0]
+check('--no-collapse keeps subdomains (4 hashes)', r3.returncode == 0 and nc_nh == 4)
+os.unlink(test_hosts_psram)
+os.unlink(test_bin_psram)
+if os.path.exists(test_bin_psram + '.collisions.txt'):
+    os.unlink(test_bin_psram + '.collisions.txt')
 
 # ---- Signature round-trip tests (ECDSA P-256, DER) ----
 print('\nSignature tests:')

@@ -475,20 +475,55 @@ File blocklist;
 uint32_t numHashes = 0;
 uint32_t hashTableOffset = 0;       // offset in file where sorted hashes begin
 
-uint8_t* bloomFilter = nullptr;     // RAM bloom filter (internal SRAM or PSRAM)
+uint8_t* bloomFilter = nullptr;     // RAM bloom filter (PSRAM-built or legacy SRAM/PSRAM)
 uint32_t bloomBits = 0;
 uint8_t bloomK = 0;
 static bool bloomInPsram = false;
+static bool bloomFromH40 = false;   // true when built in PSRAM from splitmix64(h40)
 
-// Where the Bloom filter lives: internal SRAM ONLY. PSRAM is reserved for
-// collected/retained data (query log, query stats, client table) and the
-// blocklist hash table itself stays on flash - the bloom never goes to
-// Bloom lives in internal SRAM when it fits with the WiFi/TLS reserve
-// intact; otherwise it spills to PSRAM (still memory-resident, far faster
-// than per-lookup flash reads). Only if both fail does the loader run
-// without one: isBlocked() still works, every lookup just goes to flash.
-static const size_t BLOOM_INTERNAL_MAX = 192 * 1024;     // hard cap for RAM bloom
+// Legacy embedded-bloom placement: internal SRAM when small enough with the
+// WiFi/TLS reserve intact; otherwise spill to PSRAM.
+// When the blocklist file omits the embedded bloom (bloom_bits == 0, default),
+// buildPsramBloomFromFlash() allocates a PSRAM-only bloom (up to 2 MB, ~1% FPR
+// target) directly from the sorted 40-bit flash hash table — zero bloom bytes
+// on LittleFS.
+static const size_t BLOOM_INTERNAL_MAX = 192 * 1024;     // hard cap for SRAM bloom
 static const size_t BLOOM_INTERNAL_RESERVE = 96 * 1024;  // keep free for WiFi/TLS
+static const size_t BLOOM_PSRAM_MAX_BYTES = 2UL * 1024 * 1024;     // 2 MB cap (16M bits)
+static const size_t BLOOM_PSRAM_RESERVE_BYTES = 1UL * 1024 * 1024; // keep >= 1 MB PSRAM free
+
+static inline uint64_t splitmix64(uint64_t x) {
+  x += 0x9e3779b97f4a7c15ULL;
+  x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+  x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+  return x ^ (x >> 31);
+}
+
+static uint32_t pickPsramBloomBits(uint32_t nh) {
+  if (nh == 0) return 0;
+  size_t avail = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (avail <= BLOOM_PSRAM_RESERVE_BYTES) return 0;
+  size_t budget = avail - BLOOM_PSRAM_RESERVE_BYTES;
+  if (budget > BLOOM_PSRAM_MAX_BYTES) budget = BLOOM_PSRAM_MAX_BYTES;
+  uint64_t maxBits = (uint64_t)budget * 8ULL;
+  // Largest power of two that fits in budget
+  uint64_t capBits = 1ULL;
+  while ((capBits << 1) <= maxBits && (capBits << 1) <= (1ULL << 25)) capBits <<= 1;
+  if (capBits < 1024ULL) return 0;
+  // Optimal bits for ~1% FPR: -n * ln(0.01) / (ln(2)^2) ~= 9.585 * n
+  double need = (double)nh * 9.585058377;
+  uint64_t bits = 1024ULL;
+  while ((double)bits < need && bits < capBits) bits <<= 1;
+  return (uint32_t)bits;
+}
+
+static uint8_t optimalBloomK(uint32_t nh, uint32_t bits) {
+  if (nh == 0 || bits == 0) return 0;
+  long k = lround(((double)bits / (double)nh) * 0.6931471805599453);
+  if (k < 1) k = 1;
+  if (k > 16) k = 16;
+  return (uint8_t)k;
+}
 
 static uint8_t* allocBloom(size_t bytes) {
   const uint32_t intCaps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
@@ -618,7 +653,7 @@ static bool isBlocked(const char* domain, size_t dlen, uint8_t* why = nullptr) {
     uint64_t h64 = fnv64(p, remaining);
     uint64_t h40 = h64 & HASH_MASK;
     bloomChecks++;
-    bool checkFlash = bloomMayContain(h64);  // false = definitely not in list, skip flash
+    bool checkFlash = bloomMayContain(bloomFromH40 ? splitmix64(h40) : h64);  // false = definitely not in list, skip flash
     if (checkFlash) flashChecks++;
     else bloomMisses++;
     // Custom domains are NOT in the bloom filter - they must be checked
@@ -2179,8 +2214,10 @@ static void handleStats() {
   uint32_t up = millis() / 1000;
   char ut[24];
   snprintf(ut, sizeof(ut), "%lud %luh %lum", up/86400, (up%86400)/3600, (up%3600)/60);
+  size_t bloomBytesNow = bloomFilter ? ((size_t)bloomBits + 7) / 8 : 0;
   String bloomStr = bloomFilter
-      ? (String(bloomBits / 8 / 1024) + (bloomInPsram ? " KB (PSRAM)" : " KB"))
+      ? ((bloomBytesNow >= 1024 ? String(bloomBytesNow / 1024) + " KB" : String(bloomBytesNow) + " B") +
+         (bloomInPsram ? " (PSRAM)" : ""))
       : String("off");
   // Measured bloom pass rate (suffix level): flashChecks / bloomChecks.
   // Per-query flash probability is higher (~1-(1-p)^s for s suffixes).
@@ -2213,7 +2250,7 @@ static void handleStats() {
              ",\"fstotal\":" + fsTotal + ",\"fsused\":" + fsUsed +
              ",\"fwsize\":" + ESP.getSketchSize() + ",\"fwfree\":" + ESP.getFreeSketchSpace() +
              ",\"blsize\":" + String(blocklist ? blocklist.size() : 0) +
-             ",\"bloomsz\":" + String(bloomFilter ? bloomBits / 8 : 0) +
+             ",\"bloomsz\":" + String(bloomBytesNow) +
              ",\"rssi\":" + WiFi.RSSI() + ",\"temp\":" + String(tempC, 1) +
              ",\"heap\":" + ESP.getFreeHeap() + ",\"heaptop\":" + heap_caps_get_total_size(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL) + ",\"uptime\":\"" + ut + "\"" +
              ",\"timesynced\":" + (time(nullptr) > 1600000000 ? "true" : "false") +
@@ -2504,9 +2541,71 @@ static void handleSigRequire() {
 }
 
 // ---- blocklist swap (shared by upload + remote fetch) ----
+static void buildPsramBloomFromFlash(File& f) {
+  uint32_t bb = pickPsramBloomBits(numHashes);
+  if (bb == 0) {
+    LOGN("[bl] PSRAM unavailable for bloom - running without bloom");
+    return;
+  }
+  uint8_t k = optimalBloomK(numHashes, bb);
+  size_t bytes = ((size_t)bb + 7) / 8;
+  uint8_t* buf = (uint8_t*)heap_caps_calloc(1, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!buf) {
+    LOG("[bl] PSRAM bloom calloc(%u) failed - running without bloom\n", (unsigned)bytes);
+    return;
+  }
+  uint32_t t0 = millis();
+  const uint32_t mask = bb - 1;  // pickPsramBloomBits always returns a power of 2
+  static const uint32_t CHUNK_HASHES = 512;  // 2560 B stack buffer
+  uint8_t raw[CHUNK_HASHES * HASH_BYTES];
+  if (!f.seek(hashTableOffset)) {
+    free(buf);
+    LOGN("[bl] PSRAM bloom seek failed - running without bloom");
+    return;
+  }
+  uint32_t seen = 0;
+  uint32_t chunks = 0;
+  while (seen < numHashes) {
+    uint32_t wantH = numHashes - seen;
+    if (wantH > CHUNK_HASHES) wantH = CHUNK_HASHES;
+    size_t wantB = (size_t)wantH * HASH_BYTES;
+    int got = f.read(raw, wantB);
+    if (got != (int)wantB) {
+      free(buf);
+      LOGN("[bl] PSRAM bloom short read - running without bloom");
+      return;
+    }
+    for (uint32_t j = 0; j < wantH; j++) {
+      const uint8_t* p = raw + j * HASH_BYTES;
+      uint64_t h40 = 0;
+      for (int b = 0; b < HASH_BYTES; b++) h40 |= (uint64_t)p[b] << (8 * b);
+      uint64_t h64 = splitmix64(h40);
+      uint32_t h1 = (uint32_t)(h64 & 0xFFFFFFFF);
+      uint32_t h2 = (uint32_t)(h64 >> 32);
+      if (h2 == 0) h2 = 0xFFFFFFFF;
+      for (uint8_t i = 0; i < k; i++) {
+        uint32_t pos = (uint32_t)(((uint64_t)h1 + (uint64_t)i * h2) & mask);
+        buf[pos >> 3] |= (uint8_t)(1U << (pos & 7));
+      }
+    }
+    seen += wantH;
+    if ((++chunks & 63U) == 0) yield();
+  }
+  bloomFilter = buf;
+  bloomBits = bb;
+  bloomK = k;
+  bloomInPsram = true;
+  bloomFromH40 = true;
+  bloomFprTheory = bloomTheoryFpr(numHashes, bloomBits, bloomK);
+  LOG("[bl] built PSRAM bloom: %u KB (k=%u, FPR ~%.2f%%) from %lu hashes in %lu ms\n",
+      (unsigned)(bytes / 1024), (unsigned)bloomK, (double)(bloomFprTheory * 100.0f),
+      (unsigned long)numHashes, (unsigned long)(millis() - t0));
+}
+
 static void loadBloomFromBlocklist(File& f) {
   if (bloomFilter) { free(bloomFilter); bloomFilter = nullptr; }
   bloomBits = 0; bloomK = 0;
+  bloomInPsram = false; bloomFromH40 = false; bloomFprTheory = 0;
   numHashes = 0;
   hashTableOffset = BL_HEADER_SIZE;
   if (!f) return;
@@ -2540,8 +2639,9 @@ static void loadBloomFromBlocklist(File& f) {
   hashTableOffset = BL_HEADER_SIZE + bloomBytes;
   // New list -> reset runtime counters and refresh theory estimate.
   bloomChecks = 0; bloomMisses = 0; flashChecks = 0; cacheClear();
-  bloomFprTheory = bloomTheoryFpr(numHashes, bloomBits, bloomK);
   if (bloomBits > 0 && bloomK > 0) {
+    bloomFromH40 = false;
+    bloomFprTheory = bloomTheoryFpr(numHashes, bloomBits, bloomK);
     bloomFilter = allocBloom(bloomBytes);
     if (bloomFilter) {
       // Chunked + WDT feed: a multi-MB LittleFS read in one call can stall
@@ -2558,14 +2658,17 @@ static void loadBloomFromBlocklist(File& f) {
       if (got != bloomBytes) {
         LOGN("[bl] bloom short read - running without bloom");
         free(bloomFilter); bloomFilter = nullptr;
-        bloomBits = 0; bloomK = 0;
+        bloomBits = 0; bloomK = 0; bloomFprTheory = 0;
       }
     } else {
       LOGN("[bl] bloom malloc failed - running without bloom (lookups still correct)");
-      bloomBits = 0; bloomK = 0;
+      bloomBits = 0; bloomK = 0; bloomFprTheory = 0;
     }
     // NOTE: hashTableOffset always skips the on-disk bloom bytes,
     // even when the RAM bloom is absent, so inFlash() stays aligned.
+  } else if (numHashes > 0) {
+    // No embedded bloom on LittleFS -> build PSRAM-only bloom from flash hashes.
+    buildPsramBloomFromFlash(f);
   }
 }
 

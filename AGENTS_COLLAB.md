@@ -66,10 +66,18 @@ pio test -e native           # host unit tests for qol_util.h
   spec'd (see §6) but NOT implemented — no TLS DNS client exists.
 
 ### Blocking & rewrites
-- Blocklist: signed `.bin` in LittleFS → bloom filter in PSRAM
-  (`numHashes`, `isBlocked`). Remote fetch gated by
-  `REMOTE_FETCH_IDLE_MS` (3 s DNS idle). `WiFiClientSecure` used with
-  `setInsecure()` for blocklist/fwcheck downloads.
+- Blocklist: signed `.bin` in LittleFS (`CADB` v1 header + sorted 40-bit
+  FNV-1a hash table). `tools/build_blocklist.py` now defaults to
+  `bloom_bits=0` (hash-only on LittleFS, 0 bloom bytes on flash) and
+  collapses redundant subdomains (`--no-collapse` to keep, `--bloom-bits N`
+  for legacy embedded-bloom v1).
+- Bloom filter: when `bloom_bits==0` on disk, `buildPsramBloomFromFlash()`
+  builds a PSRAM-only power-of-two Bloom filter at boot/swap (up to 2 MB,
+  >= 1 MB PSRAM reserved, ~1% FPR target, `k` clamped 1..16) from
+  `splitmix64(h40)` (`bloomFromH40=true`); legacy v1 files with embedded
+  bloom continue to load via `allocBloom()` and raw `h64`. Remote fetch
+  gated by `REMOTE_FETCH_IDLE_MS` (3 s DNS idle). `WiFiClientSecure` used
+  with `setInsecure()` for blocklist/fwcheck downloads.
 - Rewrites: `RewriteEntry` table, `rewriteFind`/`rewriteFindKind`,
   kinds A/AAAA/CNAME-alias; TTL ≤30 s, require SNTP sync. Persisted.
 - Aliases (client names): `src/aliases.cpp/.h`, `/alias` endpoint.
@@ -230,6 +238,32 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     (d) dashboard `upload()` keeps a "still working" toast every 4 s
     during the transfer+commit and a delayed hint toast on failure
     (`dash_check.js` regenerated, brace/paren balance verified).
+19. **PSRAM-only Bloom & `build_blocklist.py` optimization (2026-12-23)** —
+    Moved Bloom storage out of LittleFS into PSRAM without breaking `CADB` v1
+    compatibility or signatures: `tools/build_blocklist.py` now defaults to
+    `bloom_bits=0` (hash table only on LittleFS), collapses redundant
+    subdomains matching `isBlocked()` (`--no-collapse` to opt out), computes
+    `fnv64` in a single pass, validates domains safely (`www.com` no longer
+    collapses to `com`, rejects IPv4/invalid labels/`[Adblock` headers), adds
+    `User-Agent`/retries/`--strict`, prints per-source parsed/+new/dup/kept/collapsed
+    counts, and warns on `>5.97 MB` OTA / `>11.94 MB` LittleFS limits
+    (`--bloom-bits N` still embeds legacy v1 bloom). Note: `DEFAULT_SOURCES` in
+    the working tree was already trimmed by the user (`pro`, `popupads`,
+    `gambling`, `tif.medium`) and was left untouched. In `src/main.cpp`, added
+    `splitmix64()`, `pickPsramBloomBits()`, `optimalBloomK()`,
+    `buildPsramBloomFromFlash()`, and `bloomFromH40` so `bloom_bits==0` builds
+    a PSRAM-only power-of-two Bloom filter (2 MB cap, 1 MB PSRAM reserve,
+    ~1% FPR target, `k` 1..16) from the flash hash table at boot/swap while
+    keeping legacy embedded-bloom files working via raw `h64`. Extended
+    `tools/test_build_blocklist.py` (50/50 passed) and built both `s3` and
+    `s3-usb` successfully via PlatformIO.
+20. **Accurate FS & PSRAM reporting for blocklist & bloom (2026-12-23)** —
+    Fixed `src/main.cpp` `handleStats()` to compute exact `bloomBytesNow = (bloomBits+7)/8`
+    for `bloomsz` and format `<1 KB` bloom sizes as bytes rather than `0 KB`.
+    Fixed `src/dashboard_html.h` so Overview/Blocklist cards no longer claim
+    domains are `in PSRAM` (now `on LittleFS (PSRAM bloom)`), Blocklist meter
+    shows `X of Y LittleFS`, and Bloom meter shows `X of Y PSRAM`/`SRAM`.
+    Regenerated `dash_check.js` and verified both `s3` and `s3-usb` builds.
 
 ## 5. Conventions & rules
 
