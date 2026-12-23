@@ -17,16 +17,16 @@ const char kPage[] PROGMEM = R"HTML(<!doctype html><html lang=en><head><meta cha
 :root{color-scheme:light;--page:#f6f6f4;--surface:#fcfcfb;--raised:#f0efec;--line:#e1e0d9;--axis:#c3c2b7;
 --ink:#0b0b0b;--ink2:#52514e;--muted:#76746e;--accent:#256abf;--accent-ink:#fff;--focus:#2a78d6;
 --good:#0ca30c;--good-ink:#006300;--warn:#fab219;--warn-ink:#8a5a00;--bad:#b91c1c;--bad-ink:#991b1b;
---bad-wash:#f9e8e8;--warn-wash:#fdf3dc;--info-wash:#e8f0fb;
+--good-wash:#e4f6e4;--bad-wash:#f9e8e8;--warn-wash:#fdf3dc;--info-wash:#e8f0fb;
 --s-allowed:#2a78d6;--s-blocked:#b91c1c;--s-cache:#1baf7a;--s-fwd:#eb6834;--s-local:#e87ba4;--s-other:#c3c2b7;
 --r:10px;--shadow:0 1px 2px rgba(0,0,0,.06)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--raised:#242423;
 --line:#2c2c2a;--axis:#383835;--ink:#f0efec;--ink2:#c3c2b7;--muted:#9a988f;--accent:#3987e5;--accent-ink:#06121f;--focus:#5598e7;
---good-ink:#3fc23f;--warn-ink:#fab219;--bad:#dc2626;--bad-ink:#f87171;--bad-wash:#2d1515;--warn-wash:#2b2210;--info-wash:#13202f;
+--good-ink:#3fc23f;--warn-ink:#fab219;--bad:#dc2626;--bad-ink:#f87171;--good-wash:#152b12;--bad-wash:#2d1515;--warn-wash:#2b2210;--info-wash:#13202f;
 --s-allowed:#3987e5;--s-blocked:#f87171;--s-cache:#199e70;--s-fwd:#d95926;--s-local:#d55181;--s-other:#4a4a46;--shadow:none}}
 :root[data-theme=dark]{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--raised:#242423;
 --line:#2c2c2a;--axis:#383835;--ink:#f0efec;--ink2:#c3c2b7;--muted:#9a988f;--accent:#3987e5;--accent-ink:#06121f;--focus:#5598e7;
---good-ink:#3fc23f;--warn-ink:#fab219;--bad:#dc2626;--bad-ink:#f87171;--bad-wash:#2d1515;--warn-wash:#2b2210;--info-wash:#13202f;
+--good-ink:#3fc23f;--warn-ink:#fab219;--bad:#dc2626;--bad-ink:#f87171;--good-wash:#152b12;--bad-wash:#2d1515;--warn-wash:#2b2210;--info-wash:#13202f;
 --s-allowed:#3987e5;--s-blocked:#f87171;--s-cache:#199e70;--s-fwd:#d95926;--s-local:#d55181;--s-other:#4a4a46;--shadow:none}
 *{box-sizing:border-box}[hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}html{scroll-padding-top:104px}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
@@ -56,6 +56,10 @@ h2{font-size:17px;margin:26px 0 12px;font-weight:600;letter-spacing:-.01em}h3{fo
 .hero .big{font-size:56px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.hero .sub{color:var(--ink2);margin-top:8px;font-size:14px}
 .ctl{display:flex;flex-direction:column;gap:8px;align-items:center}
 .seg{display:inline-flex;flex-wrap:wrap;gap:6px}.seg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg button.on[data-qs=a]{background:var(--good-wash);border-color:var(--good);color:var(--good-ink)}
+.seg button.on[data-qs=b]{background:var(--bad-wash);border-color:var(--bad);color:var(--bad-ink)}
+.seg button.on[data-qs=f]{background:var(--warn-wash);border-color:var(--warn);color:var(--warn-ink)}
+.seg button.on[data-qs=r]{background:var(--info-wash);border-color:var(--accent);color:var(--accent)}
 .banner{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:var(--r);padding:10px 14px;margin:0 0 10px;background:var(--surface)}
 .banner.bad{border-left-color:var(--bad);background:var(--bad-wash)}.banner.warn{border-left-color:var(--warn);background:var(--warn-wash)}.banner.info{border-left-color:var(--accent);background:var(--info-wash)}
 .banner p{margin:0;flex:1 1 320px}
@@ -181,12 +185,12 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=tw style="margin-top:10px"><table id=dlT><thead><tr><th>Date &amp;<br>Time</th><th>Client</th><th>Domain</th><th>Type</th><th>Result</th><th>Reason</th><th>Action</th></tr></thead><tbody></tbody></table></div>
 <div class=hint id=dlEmpty></div></div></section>
 
-<section id=qstats hidden><h2>Query statistics</h2><div class=card>
+<section id=qstats hidden><h2>Query Types</h2><div class=card>
 <div class=row style=margin-top:0>
 <div class=seg role=group aria-label="Filter"><button data-qs=all class=on>All</button><button data-qs=a>Allowed</button><button data-qs=b>Blocked</button><button data-qs=f>Failed</button><button data-qs=r>Rewritten</button></div>
-<label class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">Top<select id=qsTop aria-label="Rows to show"><option value=0>All<option value=10>10<option value=25>25<option value=50>50<option value=100>100<option value=250>250<option value=500>500</select></label>
-<button id=qsReset class=danger>Reset counters</button>
-<span class=hint id=qsInfo style="align-self:center"></span></div>
+<label class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">Show<select id=qsTop aria-label="Rows to show"><option value=0>All<option value=10>10<option value=25>25<option value=50>50<option value=100>100<option value=250>250<option value=500>500</select></label>
+<span class=hint id=qsInfo style="align-self:center"></span>
+<button id=qsReset class=danger style="margin-left:auto">Reset Counters</button></div>
 <div class=tw style="margin-top:10px"><table id=qsT><thead><tr><th>Domain</th><th>Client</th><th class=n>Hits</th></tr></thead><tbody></tbody></table></div>
 <div class=hint id=qsEmpty></div></div></section>
 
@@ -758,7 +762,7 @@ function renderQStats(){const tb=$('qsT').tBodies[0];if(!tb||!qsData)return;
  rows.sort((x,y)=>y.n-x.n||String(x.e.d).localeCompare(String(y.e.d)));
  const shown=rows.filter(r=>qsFilter==='all'||r.k===qsFilter);
  const topN=qsTop>0?Math.min(qsTop,qsData.cap||qsTop):shown.length,disp=shown.slice(0,topN);
- $('qsInfo').textContent='Top '+topN+': '+disp.length+' of '+shown.length+' rows'+(qsData.e.length?' ('+qsData.e.length+' tracked)':'');
+ $('qsInfo').textContent='Show '+topN+': '+disp.length+' of '+shown.length+' rows'+(qsData.e.length?' ('+qsData.e.length+' tracked)':'');
  tb.replaceChildren(...disp.map(r=>{const tr=el('tr'),[cls,lab]=QS_CATS[r.k],hits=el('td',undefined,'n');
   hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
   tr.append(el('td',r.e.d,'mono'),el('td',r.e.ip,'mono'),hits);return tr}));

@@ -468,7 +468,7 @@ function renderQStats(){const tb=$('qsT').tBodies[0];if(!tb||!qsData)return;
  rows.sort((x,y)=>y.n-x.n||String(x.e.d).localeCompare(String(y.e.d)));
  const shown=rows.filter(r=>qsFilter==='all'||r.k===qsFilter);
  const topN=qsTop>0?Math.min(qsTop,qsData.cap||qsTop):shown.length,disp=shown.slice(0,topN);
- $('qsInfo').textContent='Top '+topN+': '+disp.length+' of '+shown.length+' rows'+(qsData.e.length?' ('+qsData.e.length+' tracked)':'');
+ $('qsInfo').textContent='Show '+topN+': '+disp.length+' of '+shown.length+' rows'+(qsData.e.length?' ('+qsData.e.length+' tracked)':'');
  tb.replaceChildren(...disp.map(r=>{const tr=el('tr'),[cls,lab]=QS_CATS[r.k],hits=el('td',undefined,'n');
   hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
   tr.append(el('td',r.e.d,'mono'),el('td',r.e.ip,'mono'),hits);return tr}));
