@@ -48,7 +48,7 @@ section{padding-top:8px}
 h2{font-size:17px;margin:26px 0 12px;font-weight:600;letter-spacing:-.01em}h3{font-size:13.5px;margin:0 0 9px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);min-width:0}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
-#cfg{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+#networkCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
 .tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px}
 .tile .l{color:var(--ink2);font-size:12.5px;font-weight:500;letter-spacing:.02em}.tile .v{font-size:24px;font-weight:600;letter-spacing:-.01em;margin-top:3px;font-variant-numeric:tabular-nums}.tile .s{color:var(--muted);font-size:12.5px;line-height:1.4}
 .tile svg{display:block;margin-top:6px;width:100%;height:28px}
@@ -233,15 +233,16 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <section id=clients hidden><h2>Clients</h2><div class=card><div class=row style=margin-top:0><input id=cFilter type=search placeholder="Filter by IP or MAC" aria-label="Filter clients" style="flex:0 1 260px"><span class=legend style=margin:0><span class=key><i class=sw style=background:var(--s-allowed)></i>allowed</span><span class=key><i class=sw style=background:var(--s-blocked)></i>blocked</span></span></div>
 <div class=tw><table id=clientT><thead><tr><th>Device</th><th>MAC</th><th class=n>Allowed</th><th class=n>Blocked</th><th style=width:22%>Share</th><th></th></tr></thead><tbody></tbody></table></div></div></section>
 
-<section id=settings hidden><h2>Network</h2><form id=cfg class=grid>
-<fieldset><legend>Upstream DNS</legend>
+<section id=settings hidden><h2>Network</h2><div id=networkCards class=grid>
+<div class=card><h3>Upstream DNS Resolver</h3><form id=cfg>
 <label class=fld>Resolver<select name=dns_mode><option value=cf>Cloudflare — 1.1.1.1<option value=cfam>Cloudflare Family — 1.1.1.3<option value=cfmal>Cloudflare (malware blocking) — 1.1.1.2<option value=google>Google — 8.8.8.8<option value=adguard>AdGuard DNS — 94.140.14.14<option value=adgfam>AdGuard Family — 94.140.15.15<option value=quad9>Quad9 — 9.9.9.9<option value=opendns>OpenDNS — 208.67.222.222<option value=mullvad>Mullvad — 194.242.2.2<option value=router>Router DNS (DHCP)<option value=custom>Custom IPv4</select></label>
 <label class=fld id=dnsIpF style="margin-top:10px">Custom resolver IP<input name=dns_ip inputmode=decimal placeholder="1.1.1.1"></label>
-<p class=hint>Family and malware-blocking variants add content filtering at the resolver, on top of the blocklist. Custom accepts one IPv4 address. All upstream queries use plain UDP.</p></fieldset>
-<div class="row" style="grid-column:1/-1"><button class=primary>Save settings</button></div></form>
-<div class=card style="margin-top:14px"><h3>Join a Wi-Fi network</h3>
+<p class=hint>Family and malware-blocking variants add content filtering at the resolver, on top of the blocklist. Custom accepts one IPv4 address. All upstream queries use plain UDP.</p>
+<div class=row><button class=primary>Save settings</button></div></form></div>
+<div class=card><h3>Join a Wi-Fi network</h3>
 <p class=hint style=margin-top:0>Scan for nearby networks and connect the device to one, like the setup portal. Scanning hops radio channels for about a second and doesn't interrupt DNS filtering; connecting saves the credentials and reboots the device.</p>
 <div class=row style=margin-top:0><button type=button id=wfOpen class=primary>Scan Wi-Fi</button></div></div>
+</div>
 <div class=card style="margin-top:14px"><h3>Network addressing</h3>
 <div class=row style="align-items:center;justify-content:space-between;margin-top:0">
  <div><b>DHCP server</b><div class=hint id=dhcpState style="margin:2px 0 0"></div></div>

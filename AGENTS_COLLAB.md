@@ -507,6 +507,11 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     behavior. The Network (`#settings`) page now contains only the
     "Scan Wi-Fi" launch button. Opening the popup starts or refreshes the
     async scan; Cancel, backdrop click, and Escape close it and stop polling.
+46. **Network cards side-by-side (2026-12-24)** — placed the Upstream DNS
+    and Join a Wi-Fi network cards in the same responsive grid, renamed the
+    resolver card "Upstream DNS Resolver", and changed it from a fieldset
+    to the same `.card` + `h3` style. Kept `#cfg` as the DNS settings form
+    so existing loading, save, and resolver-selection behavior is unchanged.
 
 ## 5. Conventions & rules
 
