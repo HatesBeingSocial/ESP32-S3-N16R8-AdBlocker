@@ -471,9 +471,8 @@ function renderQStats(){const tb=$('qsT').tBodies[0];if(!tb||!qsData)return;
   hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
   tr.append(el('td',r.e.d,'mono'),el('td',r.e.ip,'mono'),hits);return tr}));
  $('qsEmpty').textContent=shown.length?'':'No statistics yet'}
-async function loadQStats(){try{const r=await fetch('/querystats',{cache:'no-store'});if(r.ok){qsData=await r.json();
- const ti=$('qsTop');ti.max=qsData.cap;if(!ti.value)ti.value=qsData.cap;qsTop=+ti.value||qsData.cap;renderQStats()}}catch(e){}}
-$('qsTop').onchange=e=>{qsTop=Math.min(Math.max(10,+e.target.value||10),qsData?qsData.cap:10);e.target.value=qsTop;renderQStats()};
+async function loadQStats(){try{const r=await fetch('/querystats',{cache:'no-store'});if(r.ok){qsData=await r.json();renderQStats()}}catch(e){}}
+$('qsTop').onchange=e=>{qsTop=+e.target.value;renderQStats()};
 document.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{qsFilter=b.dataset.qs;
  document.querySelectorAll('[data-qs]').forEach(x=>x.classList.toggle('on',x===b));renderQStats()});
 $('qsReset').onclick=()=>{if(confirm('Reset all per-domain query counters?'))api('/querystatsreset').then(ok=>{if(ok)loadQStats()})};

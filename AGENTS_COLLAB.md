@@ -329,6 +329,12 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     Failed/Rewritten seg filters now select row category directly;
     `qsInfo` counts rows not domains. `dash_check.js` regenerated,
     brace/paren balance verified, both envs build.
+26. **Statistics `Top` filter is now a dropdown (2026-12-23)** — the
+    `qsTop` number input became a `<select>` with fixed options
+    All/10/25/50/100/250/500 (value 0 = all exploded rows, default).
+    `loadQStats()` no longer clamps/rewrites the control; onchange just
+    stores `+value` into `qsTop`. `dash_check.js` regenerated, balance
+    verified, both envs build.
 
 ## 5. Conventions & rules
 

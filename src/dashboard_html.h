@@ -183,7 +183,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <section id=qstats hidden><h2>Query statistics</h2><div class=card>
 <div class=row style=margin-top:0>
 <div class=seg role=group aria-label="Filter"><button data-qs=all class=on>All</button><button data-qs=a>Allowed</button><button data-qs=b>Blocked</button><button data-qs=f>Failed</button><button data-qs=r>Rewritten</button></div>
-<label class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">Top<input id=qsTop type=number min=10 step=1 style="width:64px"></label>
+<label class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">Top<select id=qsTop aria-label="Rows to show"><option value=0>All<option value=10>10<option value=25>25<option value=50>50<option value=100>100<option value=250>250<option value=500>500</select></label>
 <button id=qsReset class=danger>Reset counters</button>
 <span class=hint id=qsInfo style="align-self:center"></span></div>
 <div class=tw style="margin-top:10px"><table id=qsT><thead><tr><th>Domain</th><th>Client</th><th class=n>Hits</th></tr></thead><tbody></tbody></table></div>
@@ -763,9 +763,8 @@ function renderQStats(){const tb=$('qsT').tBodies[0];if(!tb||!qsData)return;
   hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
   tr.append(el('td',r.e.d,'mono'),el('td',r.e.ip,'mono'),hits);return tr}));
  $('qsEmpty').textContent=shown.length?'':'No statistics yet'}
-async function loadQStats(){try{const r=await fetch('/querystats',{cache:'no-store'});if(r.ok){qsData=await r.json();
- const ti=$('qsTop');ti.max=qsData.cap;if(!ti.value)ti.value=qsData.cap;qsTop=+ti.value||qsData.cap;renderQStats()}}catch(e){}}
-$('qsTop').onchange=e=>{qsTop=Math.min(Math.max(10,+e.target.value||10),qsData?qsData.cap:10);e.target.value=qsTop;renderQStats()};
+async function loadQStats(){try{const r=await fetch('/querystats',{cache:'no-store'});if(r.ok){qsData=await r.json();renderQStats()}}catch(e){}}
+$('qsTop').onchange=e=>{qsTop=+e.target.value;renderQStats()};
 document.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{qsFilter=b.dataset.qs;
  document.querySelectorAll('[data-qs]').forEach(x=>x.classList.toggle('on',x===b));renderQStats()});
 $('qsReset').onclick=()=>{if(confirm('Reset all per-domain query counters?'))api('/querystatsreset').then(ok=>{if(ok)loadQStats()})};
