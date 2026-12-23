@@ -258,7 +258,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
  const db=$('dhcpBtn');db.textContent=s.dhcp?'Disable':'Enable';db.className=s.dhcp?'danger':'primary';
  $('dhcpState').textContent=s.dhcp?'On - clients get IPs from this device.':'Off - clients get IPs from your router.';
  $('sipCur').textContent=s.staticip?('Static: '+s.sip+' · gateway '+s.sgw+' · mask '+s.smask+(s.sdns?' · DNS '+s.sdns:'')):'Using DHCP from the router.';
- if(s.staticip&&!sipDirty){const f=$('sipForm');f.ip.value=s.sip;f.gw.value=s.sgw;f.mask.value=s.smask;f.dns.value=s.sdns===''+s.sgw?'':s.sdns}
+ if(s.staticip&&!sipDirty){const f=$('sipForm');f.ip.placeholder=s.sip;f.gw.placeholder=s.sgw;f.mask.placeholder=s.smask;f.dns.placeholder=s.sdns===''+s.sgw?'':s.sdns}
  $('sigReq').textContent='Require signed: '+(s.sigreq?'on':'off');
  $('otaPw').textContent=s.otapw||'unavailable'}
 
@@ -375,7 +375,8 @@ $('dhcpBtn').onclick=()=>{const en=!last.dhcp;
  if(en&&!confirm('Enable the DHCP server?\n\nClients will get IPs from the ad blocker. Disable DHCP on your router first - two DHCP servers on one network conflict.'))return;
  api('/dhcp')};
 $('sipForm').onsubmit=async e=>{e.preventDefault();const f=e.target;
- if(await api('/setstaticip',{on:'1',ip:f.ip.value.trim(),gw:f.gw.value.trim(),mask:f.mask.value.trim(),dns:f.dns.value.trim()}))sipDirty=false};
+ const ip=f.ip.value.trim()||f.ip.placeholder||'',gw=f.gw.value.trim()||f.gw.placeholder||'',mask=f.mask.value.trim()||f.mask.placeholder||'',dns=f.dns.value.trim()||f.dns.placeholder||'';
+ if(await api('/setstaticip',{on:'1',ip,gw,mask,dns}))sipDirty=false};
 $('sipOff').onclick=()=>{if(confirm('Go back to DHCP for this device? Takes effect on the next Wi-Fi reconnect or reboot.'))api('/setstaticip',{on:'0'})};
 $('cfg').onsubmit=e=>{e.preventDefault();const data={};for(const i of $('cfg').elements){if(!i.name)continue;data[i.name]=i.type==='checkbox'?(i.checked?'1':'0'):i.value}api('/api/config',data)};
 $('txCfg').onsubmit=async e=>{e.preventDefault();const f=e.target;await api('/api/config',{txpower:f.txpower.value,wifips:f.wifips.value})};

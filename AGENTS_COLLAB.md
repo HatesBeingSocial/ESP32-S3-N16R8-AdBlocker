@@ -468,6 +468,12 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     password, connect) inside the popup instead of inline. Network
     addressing (DHCP/static IP) remains on Network page. `dash_check.js`
     regenerated, balance verified, both envs build.
+39. **Static IP ghost values (2026-12-23)** — when a static IP is set,
+    the IP/gateway/mask/DNS fields now show the current values as
+    `placeholder` (ghost text) instead of pre-filling the input. On submit,
+    any empty field falls back to its placeholder value, so users can
+    change only what they need without re-entering everything.
+    `dash_check.js` regenerated, balance verified, both envs build.
 
 ## 5. Conventions & rules
 
