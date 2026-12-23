@@ -417,6 +417,14 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     "Reset Counters" moved to the row's right edge via
     `margin-left:auto`. `dash_check.js` regenerated, balance verified,
     both envs build.
+34. **YouTube red for UI blocking elements (2026-12-23)** — replaced all
+    `--bad` (red) values with `#FF0000` and lightened washes: light theme
+    `--bad-wash:#FFF0F0`, dark theme `--bad-wash:#331111`, dark theme
+    `--bad-ink:#ff9999` (light theme kept `#990000`). Updated
+    `--s-blocked` chart color to `#FF0000` in both theme blocks. All
+    other blocking UI (`.is-bad`, `button.blkbtn`, `button.danger`,
+    `#toast.bad`, `.badge.solid.is-bad`) now reference these vars.
+    `dash_check.js` regenerated, balance verified, both envs build.
 
 ## 5. Conventions & rules
 
