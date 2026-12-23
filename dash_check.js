@@ -417,7 +417,6 @@ document.addEventListener('click',e=>{if(dlCombo&&!dlCombo.contains(e.target))dl
 function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
  if(!dlData){tb.replaceChildren();$('dlInfo').textContent='';$('dlEmpty').textContent='';return}
  const f=dlFilter.toLowerCase(),rows=(dlData.e||[]).filter(e=>(!f||(e.d+' '+e.ip+' '+e.r).toLowerCase().includes(f))&&(!dlResult||e.r===dlResult)&&(!dlDate||dlDateOf(e)===dlDate)&&dlClientMatch(e));
- $('dlFilter').classList.toggle('factive',!!dlFilter.trim());$('dlClient').classList.toggle('factive',!!dlClient.trim());$('dlDate').classList.toggle('factive',!!dlDate);
  $('dlPause').textContent=dlData.on?'Pause':'Resume';
  $('dlInfo').textContent=(dlData.e||[]).length+' of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused');
  tb.replaceChildren(...rows.map(e=>{const tr=el('tr'),tm=el('td',undefined,'mono'),ip=el('td',undefined,'mono'),dm=el('td',undefined,'mono'),qt=el('td',qtypeName(e.q),'mono'),rs=el('td'),ac=el('td');
@@ -454,8 +453,7 @@ $('dlFilter').addEventListener('input',e=>{dlFilter=e.target.value;renderDnsLog(
 $('dlFilter').addEventListener('blur',()=>setTimeout(()=>dlSugClist.hidden=true,150));
 $('dlFilter').addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')dlSugClist.hidden=true});
 document.addEventListener('click',e=>{if(dlSug&&!dlSug.contains(e.target))dlSugClist.hidden=true});
-document.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=()=>{dlResult=b.dataset.dlr==='all'?'':b.dataset.dlr;
- document.querySelectorAll('[data-dlr]').forEach(x=>x.classList.toggle('on',x===b));renderDnsLog()});
+$('dlResult').onchange=e=>{dlResult=e.target.value;renderDnsLog()};
 $('dlDate').onchange=e=>{dlDate=e.target.value;renderDnsLog()};
 $('dlPause').onclick=async()=>{await api('/dnslogpause');loadDnsLog()};
 $('dlClear').onclick=()=>{if(confirm('Clear the DNS query log?'))api('/dnslogclear').then(ok=>{if(ok)loadDnsLog()})};
@@ -464,6 +462,7 @@ $('dlClear').onclick=()=>{if(confirm('Clear the DNS query log?'))api('/dnslogcle
 let qsData=null,qsFilter='all',qsTop=0;
 const QS_CATS={a:['qc-g','allowed'],b:['qc-b','blocked'],f:['qc-w','failed'],r:['qc-ac','rewritten']};
 function renderQStats(){const tb=$('qsT').tBodies[0];if(!tb||!qsData)return;
+ $('qsTop').classList.toggle('factive',qsTop>0);
  const rows=[];
  for(const e of qsData.e||[])for(const k in QS_CATS){const n=k==='r'?(e.w||0):e[k];if(n>0)rows.push({e,k,n})}
  rows.sort((x,y)=>y.n-x.n||String(x.e.d).localeCompare(String(y.e.d)));

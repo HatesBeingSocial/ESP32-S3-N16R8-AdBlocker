@@ -351,10 +351,11 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
       `rewriteLoad`/backup import all guard on `expiresUnix`. Stats JSON
       emits `"forever":true`; UI shows "indefinite", excludes forever
       entries from "next expiry", dropdown gained `Indefinite`.
-    - Query Log: result `<select>` replaced by `.seg` buttons
-      (`data-dlr`, `.on` accent when pressed, same as Statistics);
-      `dlFilter`/`dlClient`/`dlDate` get `.factive` accent outline while
-      they hold a value.
+    - Query Log: unchanged — a seg-button result filter + `.factive`
+      outlines were tried there, then reverted at user request.
+    - Statistics: the `.factive` accent outline was applied instead —
+      `#qsTop` gets it whenever a non-All row count is chosen (the
+      outcome seg buttons already highlight via `.on`).
     - Header: uptime pill `#pUpT` (`s.uptime` = "Xd Yh Zm") and a Reboot
       ghost button (`/api/reboot`, confirm() first).
     `dash_check.js` regenerated, balance verified, both envs build.
