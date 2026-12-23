@@ -457,6 +457,17 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     dropdown and client column also updated to show name-first when
     available, and MAC uppercased. Filter now matches client names too.
     `dash_check.js` regenerated, balance verified, both envs build.
+38. **Settings → Network page, Device page moves, Wi-Fi popup (2026-12-23)** —
+    nav "Settings" → "Network", section header updated. Wi-Fi radio
+    (renamed "Signal Strength") and Scheduled reboot (renamed "Scheduled
+    Reboot") moved from Network/Settings to Device page in their own
+    cards with dedicated forms (`txCfg`, `rbCfg`) and save buttons.
+    Network page: "Join a Wi-Fi network" → "Wi-Fi" with simplified
+    "Scan Wi-Fi" button that opens an in-UI dialog (`#wfDlg`) showing
+    scanned networks and handling the full connect flow (scan, select,
+    password, connect) inside the popup instead of inline. Network
+    addressing (DHCP/static IP) remains on Network page. `dash_check.js`
+    regenerated, balance verified, both envs build.
 
 ## 5. Conventions & rules
 

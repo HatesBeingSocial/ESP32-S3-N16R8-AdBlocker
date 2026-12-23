@@ -143,11 +143,11 @@ function tpSet(id,t){const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');if(!m)return;cons
 function tpGet(id){const s=$(id).querySelectorAll('select');return s[0].value+':'+s[1].value}
 tpInit('rbTime');
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-function syncRb(){const f=$('cfg').elements,m=f.rb_mode.value;$('rbDayF').hidden=m!=='weekly';$('rbTimeF').hidden=m==='off'}
-$('cfg').elements.rb_mode.onchange=syncRb;
+function syncRb(){const f=$('rbCfg').elements,m=f.rb_mode.value;$('rbDayF').hidden=m!=='weekly';$('rbTimeF').hidden=m==='off'}
+$('rbCfg').elements.rb_mode.onchange=syncRb;
 function syncDnsIp(){$('dnsIpF').hidden=$('cfg').elements.dns_mode.value!=='custom'}
 $('cfg').elements.dns_mode.onchange=syncDnsIp;syncDnsIp();
-{const d=$('cfg').elements.rb_day;DAYS.forEach((n,i)=>{const o=el('option',n);o.value=String(i);d.append(o)})}
+{const d=$('rbCfg').elements.rb_day;DAYS.forEach((n,i)=>{const o=el('option',n);o.value=String(i);d.append(o)})}
 // Backup & restore: one JSON file (Device card).
 $('exp').onclick=async()=>{try{const r=await fetch('/api/settings/export',{cache:'no-store'});if(r.status===401){setAuth('out');return}if(!r.ok)throw Error(await r.text()||r.statusText);
  const blob=await r.blob(),a=el('a'),m=/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition')||'');a.href=URL.createObjectURL(blob);a.download=m?m[1]:'adblock-settings.json';
@@ -161,7 +161,8 @@ async function load(){let s;
  setAuth('in');$('offline').hidden=true;record(s);last=s;render(s);
  if(!updChecked){updChecked=true;checkUpdate()}
  if(!cfgLoaded){try{const c=await (await fetch('/api/config')).json();for(const [k,v] of Object.entries(c)){const i=$('cfg').elements[k];if(!i)continue;if(i.type==='checkbox')i.checked=v;else setVal(i,v)}
-  tpSet('rbTime',c.rb_time||'04:00');syncRb();syncDnsIp();cfgLoaded=true}catch(e){}}}
+  const tx=$('txCfg').elements;setVal(tx.txpower,c.txpower);setVal(tx.wifips,c.wifips);
+  const rb=$('rbCfg').elements;setVal(rb.rb_mode,c.rb_mode);setVal(rb.rb_day,c.rb_day);tpSet('rbTime',c.rb_time||'04:00');syncRb();syncDnsIp();cfgLoaded=true}catch(e){}}}
 function adapt(s){
  const queries=Number(s.blocked||0)+Number(s.allowed||0),wifi=String(s.ip||'')!=='0.0.0.0',nd=new Date();
  return {version:s.version,hostname:'s3adblock',ip:s.ip,uptime:s.uptime,blocking:!!s.blocking,resumeIn:s.resumeIn||0,
@@ -337,8 +338,8 @@ $('forget').onclick=()=>{if(confirm('Forget Wi-Fi and reboot into the setup acce
 // Wi-Fi join: async scan via /wifiscan (non-blocking on the device), tap a
 // network to fill the SSID, then POST /setwifi which saves and reboots.
 let wfPoll=null,wfNets=[];
-const wfEye=document.querySelector('#wfForm .pweye');if(wfEye)wfEye.innerHTML=EYE_OPEN;
-function wfMsg(t){$('wfScanMsg').textContent=t}
+const wfEye=document.querySelector('#wfDlgForm .pweye');if(wfEye)wfEye.innerHTML=EYE_OPEN;
+function wfMsg(t){$('wfDlgMsg').textContent=t}
 async function wfScan(force){wfMsg('starting scan…');
  try{const r=await fetch('/wifiscan'+(force?'?rescan=1':''),{credentials:'same-origin'});const s=await r.json();
   if(s.state==='done'){wfShow(s);return}
@@ -350,21 +351,23 @@ async function wfScan(force){wfMsg('starting scan…');
     if(s2.state==='done'){clearInterval(wfPoll);wfShow(s2)}
     else if(s2.state==='error'){clearInterval(wfPoll);wfMsg('scan failed - try again')}}catch(e){}},1500);
  }catch(e){wfMsg('scan request failed')}}
-function wfShow(s){wfNets=(s.networks||[]).filter(n=>n.ssid);$('wfScan').textContent='Refresh';
+function wfShow(s){wfNets=(s.networks||[]).filter(n=>n.ssid);$('wfDlgScan').textContent='Refresh';
  wfMsg(wfNets.length?('found '+wfNets.length+' network'+(wfNets.length>1?'s':'')+' - tap a name to use it'):'no named networks found');
- const box=$('wfNets');box.replaceChildren();
+ const box=$('wfDlgNets');box.replaceChildren();
  if(!wfNets.length)return;
  const t=el('table'),tb=el('tbody');t.append(tb);box.append(t);
  wfNets.forEach((n,i)=>{const tr=el('tr'),a=el('td',n.ssid),b=el('td',n.rssi+' dBm','mono'),c=el('td','ch '+n.ch,'dim'),d=el('td',n.enc?'secured':'open','dim');
   if(n.cur)a.append(' ',el('span','current','tag'));
   tr.style.cursor='pointer';tr.title='Use '+n.ssid;
-  tr.onclick=()=>{$('wfSsid').value=n.ssid;$('wfPw').focus();wfMsg('selected: '+n.ssid)};
+  tr.onclick=()=>{$('wfDlgSsid').value=n.ssid;$('wfDlgPw').focus();wfMsg('selected: '+n.ssid)};
   tr.append(a,b,c,d);tb.append(tr)})}
-$('wfScan').onclick=()=>wfScan(true);
-$('wfForm').onsubmit=async e=>{e.preventDefault();
- const ssid=$('wfSsid').value.trim();if(!ssid)return toast('enter a network name',true);
+$('wfOpen').onclick=()=>{$('wfDlg').classList.add('open');wfScan(true)};
+$('wfDlgScan').onclick=()=>wfScan(true);
+$('wfDlgCancel').onclick=()=>{$('wfDlg').classList.remove('open')};
+$('wfDlgForm').onsubmit=async e=>{e.preventDefault();
+ const ssid=$('wfDlgSsid').value.trim();if(!ssid)return toast('enter a network name',true);
  if(!confirm('Connect to "'+ssid+'"? The device saves the credentials and reboots.'))return;
- await api('/setwifi',{ssid,pass:$('wfPw').value})};
+ await api('/setwifi',{ssid,pass:$('wfDlgPw').value})};
 
 // Network addressing: DHCP server toggle + device static IP.
 let sipDirty=false;$('sipForm').addEventListener('input',()=>sipDirty=true);
@@ -374,7 +377,9 @@ $('dhcpBtn').onclick=()=>{const en=!last.dhcp;
 $('sipForm').onsubmit=async e=>{e.preventDefault();const f=e.target;
  if(await api('/setstaticip',{on:'1',ip:f.ip.value.trim(),gw:f.gw.value.trim(),mask:f.mask.value.trim(),dns:f.dns.value.trim()}))sipDirty=false};
 $('sipOff').onclick=()=>{if(confirm('Go back to DHCP for this device? Takes effect on the next Wi-Fi reconnect or reboot.'))api('/setstaticip',{on:'0'})};
-$('cfg').onsubmit=e=>{e.preventDefault();const data={};for(const i of $('cfg').elements){if(!i.name)continue;data[i.name]=i.type==='checkbox'?(i.checked?'1':'0'):i.value}data.rb_time=tpGet('rbTime');api('/api/config',data)};
+$('cfg').onsubmit=e=>{e.preventDefault();const data={};for(const i of $('cfg').elements){if(!i.name)continue;data[i.name]=i.type==='checkbox'?(i.checked?'1':'0'):i.value}api('/api/config',data)};
+$('txCfg').onsubmit=async e=>{e.preventDefault();const f=e.target;await api('/api/config',{txpower:f.txpower.value,wifips:f.wifips.value})};
+$('rbCfg').onsubmit=async e=>{e.preventDefault();const f=e.target;await api('/api/config',{rb_mode:f.rb_mode.value,rb_day:f.rb_day.value,rb_time:tpGet('rbTime')})};
 $('pSave').onclick=()=>api('/api/password',{current:$('pCur').value,next:$('pNew').value});
 
 // ---- DNS query log ----

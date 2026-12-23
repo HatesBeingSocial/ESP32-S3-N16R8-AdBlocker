@@ -147,7 +147,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
 <div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span><span id=pUpT class=pill title="Uptime"><span>…</span></span></div>
 <button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class=ghost title="Clear the device's DNS lookup caches">Flush DNS</button><button id=reboot class=ghost>Reboot</button><button id=logout>Log out</button></div>
-<nav class=tabs aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Settings</a><a href=#device>Device</a></nav></header>
+<nav class=tabs aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav></header>
 <main>
 <div id=offline class="banner bad" hidden><p><b>Can't reach the device.</b> Retrying every few seconds; the page keeps the last values.</p></div>
 <section id=overview aria-labelledby=hOv><h2 id=hOv class=sr>Overview</h2>
@@ -228,32 +228,15 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <section id=clients hidden><h2>Clients</h2><div class=card><div class=row style=margin-top:0><input id=cFilter type=search placeholder="Filter by IP or MAC" aria-label="Filter clients" style="flex:0 1 260px"><span class=legend style=margin:0><span class=key><i class=sw style=background:var(--s-allowed)></i>allowed</span><span class=key><i class=sw style=background:var(--s-blocked)></i>blocked</span></span></div>
 <div class=tw><table id=clientT><thead><tr><th>Device</th><th>MAC</th><th class=n>Allowed</th><th class=n>Blocked</th><th style=width:22%>Share</th><th></th></tr></thead><tbody></tbody></table></div></div></section>
 
-<section id=settings hidden><h2>Settings</h2><form id=cfg class=grid>
+<section id=settings hidden><h2>Network</h2><form id=cfg class=grid>
 <fieldset><legend>Upstream DNS</legend>
 <label class=fld>Resolver<select name=dns_mode><option value=cf>Cloudflare — 1.1.1.1<option value=cfam>Cloudflare Family — 1.1.1.3<option value=cfmal>Cloudflare (malware blocking) — 1.1.1.2<option value=google>Google — 8.8.8.8<option value=adguard>AdGuard DNS — 94.140.14.14<option value=adgfam>AdGuard Family — 94.140.15.15<option value=quad9>Quad9 — 9.9.9.9<option value=opendns>OpenDNS — 208.67.222.222<option value=mullvad>Mullvad — 194.242.2.2<option value=router>Router DNS (DHCP)<option value=custom>Custom IPv4</select></label>
 <label class=fld id=dnsIpF style="margin-top:10px">Custom resolver IP<input name=dns_ip inputmode=decimal placeholder="1.1.1.1"></label>
 <p class=hint>Family and malware-blocking variants add content filtering at the resolver, on top of the blocklist. Custom accepts one IPv4 address. All upstream queries use plain UDP.</p></fieldset>
-<fieldset><legend>Wi-Fi radio</legend>
-<label class=fld>Transmit power<select name=txpower><option value=2>2 dBm<option value=5>5 dBm<option value=8.5>8.5 dBm<option value=11>11 dBm<option value=13>13 dBm<option value=15>15 dBm<option value=17>17 dBm<option value=18.5>18.5 dBm<option value=19.5>19.5 dBm</select></label>
-<p class=hint style="margin:6px 0 0">Lower power draws less current and runs cooler but shortens range - 2 dBm is the minimum power &amp; heat. Raise it only if clients show a weak signal.</p>
-<label class=fld style=margin-top:10px>Power save<select name=wifips><option value=min>Minimum power<option value=none>Off</select></label>
-<p class=hint>These settings are supported by this target firmware. Encrypted upstream DNS (DoT/DoH) is not implemented; all resolvers use plain UDP.</p></fieldset>
-<fieldset><legend>Scheduled reboot</legend>
-<div class=row>
-<label class=fld style="flex:0 1 150px">Frequency<select name=rb_mode><option value=off>Never<option value=daily>Daily<option value=weekly>Weekly</select></label>
-<label class=fld id=rbDayF style="flex:0 1 150px">Day<select name=rb_day></select></label>
-<label class=fld id=rbTimeF style="flex:0 1 150px">At<span id=rbTime></span></label>
-</div>
-<p class=hint id=rbNext style="margin:6px 0 0"></p>
-<p class=hint>The device reboots at the scheduled local time; all settings are kept. It needs the clock synced (SNTP) to fire.</p></fieldset>
 <div class="row" style="grid-column:1/-1"><button class=primary>Save settings</button></div></form>
 <div class=card style="margin-top:14px"><h3>Join a Wi-Fi network</h3>
 <p class=hint style=margin-top:0>Scan for nearby networks and connect the device to one, like the setup portal. Scanning hops radio channels for about a second and doesn't interrupt DNS filtering; connecting saves the credentials and reboots the device.</p>
-<div class=row style=margin-top:0><button type=button id=wfScan class=primary>Scan Wi-Fi</button><span class=hint id=wfScanMsg style="align-self:center"></span></div>
-<div id=wfNets class=tw style="margin-top:8px"></div>
-<form id=wfForm class=row><label class=fld>Network (SSID)<input id=wfSsid placeholder="Wi-Fi name" autocomplete=off></label>
-<label class=fld>Password<span class=pwwrap><input id=wfPw type=password placeholder="Wi-Fi password" autocomplete=off><button type=button class=pweye aria-label="Show password" onclick="pwEye(this)"></button></span></label>
-<button class=primary style=align-self:flex-end>Connect</button></form></div>
+<div class=row style=margin-top:0><button type=button id=wfOpen class=primary>Scan Wi-Fi</button></div></div>
 <div class=card style="margin-top:14px"><h3>Network addressing</h3>
 <div class=row style="align-items:center;justify-content:space-between;margin-top:0">
  <div><b>DHCP server</b><div class=hint id=dhcpState style="margin:2px 0 0"></div></div>
@@ -268,6 +251,24 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <p class=hint>Saved immediately, applied on the next Wi-Fi reconnect or reboot - your current session isn't dropped. Pick an address outside the DHCP pool (.100-.200) to avoid conflicts.</p></div></section>
 
 <section id=device hidden><h2>Device</h2><div class=grid>
+<div class=card><h3>Signal Strength</h3>
+<form id=txCfg>
+<fieldset><legend>Wi-Fi radio</legend>
+<label class=fld>Transmit power<select name=txpower><option value=2>2 dBm<option value=5>5 dBm<option value=8.5>8.5 dBm<option value=11>11 dBm<option value=13>13 dBm<option value=15>15 dBm<option value=17>17 dBm<option value=18.5>18.5 dBm<option value=19.5>19.5 dBm</select></label>
+<p class=hint style="margin:6px 0 0">Lower power draws less current and runs cooler but shortens range - 2 dBm is the minimum power &amp; heat. Raise it only if clients show a weak signal.</p>
+<label class=fld style=margin-top:10px>Power save<select name=wifips><option value=min>Minimum power<option value=none>Off</select></label>
+<p class=hint>These settings are supported by this target firmware. Encrypted upstream DNS (DoT/DoH) is not implemented; all resolvers use plain UDP.</p></fieldset>
+<div class="row" style="grid-column:1/-1"><button class=primary>Save signal settings</button></div></form></div>
+<div class=card><h3>Scheduled Reboot</h3>
+<form id=rbCfg>
+<div class=row>
+<label class=fld style="flex:0 1 150px">Frequency<select name=rb_mode><option value=off>Never<option value=daily>Daily<option value=weekly>Weekly</select></label>
+<label class=fld id=rbDayF style="flex:0 1 150px">Day<select name=rb_day></select></label>
+<label class=fld id=rbTimeF style="flex:0 1 150px">At<span id=rbTime></span></label>
+</div>
+<p class=hint id=rbNext style="margin:6px 0 0"></p>
+<p class=hint>The device reboots at the scheduled local time; all settings are kept. It needs the clock synced (SNTP) to fire.</p>
+<div class="row" style="grid-column:1/-1"><button class=primary>Save reboot schedule</button></div></form></div>
 <div class=card><h3>Firmware</h3><div class=status id=upd><span class=ic aria-hidden=true>&#8635;</span><div><b>Checking for updates…</b></div></div>
 <div class=row><button id=upCheck hidden>Check again</button></div>
 <details><summary>Install a firmware file manually</summary><div class=row><input type=file id=fwFile accept=.bin aria-label="Firmware file"><button id=fwUpload>Flash firmware</button></div>
@@ -295,6 +296,16 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <p class=hint>Shown in the client list. Leave empty to remove the name.</p>
 <div class=row><button type=button id=rnCancel class=ghost>Cancel</button><button type=submit class=primary>Rename</button></div>
 </form></div>
+<div id=wfDlg role=dialog aria-modal=true aria-labelledby=wfTitle><div class=card>
+<h3 id=wfTitle>Scan Wi-Fi</h3>
+<p class=hint style=margin-top:0>Scan for nearby networks and connect the device to one. Scanning hops radio channels for about a second and doesn't interrupt DNS filtering; connecting saves the credentials and reboots the device.</p>
+<div class=row style=margin-top:0><button type=button id=wfDlgScan class=primary>Scan</button><span class=hint id=wfDlgMsg style="align-self:center"></span></div>
+<div id=wfDlgNets class=tw style="margin-top:8px"></div>
+<form id=wfDlgForm class=row><label class=fld>Network (SSID)<input id=wfDlgSsid placeholder="Wi-Fi name" autocomplete=off></label>
+<label class=fld>Password<span class=pwwrap><input id=wfDlgPw type=password placeholder="Wi-Fi password" autocomplete=off><button type=button class=pweye aria-label="Show password" onclick="pwEye(this)"></button></span></label>
+<button class=primary style=align-self:flex-end>Connect</button></form>
+<div class=row style=margin-top:10px><button type=button id=wfDlgCancel class=ghost>Cancel</button></div>
+</div></div>
 <script>
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function toast(t,bad){const e=$('toast');e.textContent=t;e.className=bad?'bad':'';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
@@ -440,11 +451,11 @@ function tpSet(id,t){const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');if(!m)return;cons
 function tpGet(id){const s=$(id).querySelectorAll('select');return s[0].value+':'+s[1].value}
 tpInit('rbTime');
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-function syncRb(){const f=$('cfg').elements,m=f.rb_mode.value;$('rbDayF').hidden=m!=='weekly';$('rbTimeF').hidden=m==='off'}
-$('cfg').elements.rb_mode.onchange=syncRb;
+function syncRb(){const f=$('rbCfg').elements,m=f.rb_mode.value;$('rbDayF').hidden=m!=='weekly';$('rbTimeF').hidden=m==='off'}
+$('rbCfg').elements.rb_mode.onchange=syncRb;
 function syncDnsIp(){$('dnsIpF').hidden=$('cfg').elements.dns_mode.value!=='custom'}
 $('cfg').elements.dns_mode.onchange=syncDnsIp;syncDnsIp();
-{const d=$('cfg').elements.rb_day;DAYS.forEach((n,i)=>{const o=el('option',n);o.value=String(i);d.append(o)})}
+{const d=$('rbCfg').elements.rb_day;DAYS.forEach((n,i)=>{const o=el('option',n);o.value=String(i);d.append(o)})}
 // Backup & restore: one JSON file (Device card).
 $('exp').onclick=async()=>{try{const r=await fetch('/api/settings/export',{cache:'no-store'});if(r.status===401){setAuth('out');return}if(!r.ok)throw Error(await r.text()||r.statusText);
  const blob=await r.blob(),a=el('a'),m=/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition')||'');a.href=URL.createObjectURL(blob);a.download=m?m[1]:'adblock-settings.json';
@@ -458,7 +469,8 @@ async function load(){let s;
  setAuth('in');$('offline').hidden=true;record(s);last=s;render(s);
  if(!updChecked){updChecked=true;checkUpdate()}
  if(!cfgLoaded){try{const c=await (await fetch('/api/config')).json();for(const [k,v] of Object.entries(c)){const i=$('cfg').elements[k];if(!i)continue;if(i.type==='checkbox')i.checked=v;else setVal(i,v)}
-  tpSet('rbTime',c.rb_time||'04:00');syncRb();syncDnsIp();cfgLoaded=true}catch(e){}}}
+  const tx=$('txCfg').elements;setVal(tx.txpower,c.txpower);setVal(tx.wifips,c.wifips);
+  const rb=$('rbCfg').elements;setVal(rb.rb_mode,c.rb_mode);setVal(rb.rb_day,c.rb_day);tpSet('rbTime',c.rb_time||'04:00');syncRb();syncDnsIp();cfgLoaded=true}catch(e){}}}
 function adapt(s){
  const queries=Number(s.blocked||0)+Number(s.allowed||0),wifi=String(s.ip||'')!=='0.0.0.0',nd=new Date();
  return {version:s.version,hostname:'s3adblock',ip:s.ip,uptime:s.uptime,blocking:!!s.blocking,resumeIn:s.resumeIn||0,
@@ -634,8 +646,8 @@ $('forget').onclick=()=>{if(confirm('Forget Wi-Fi and reboot into the setup acce
 // Wi-Fi join: async scan via /wifiscan (non-blocking on the device), tap a
 // network to fill the SSID, then POST /setwifi which saves and reboots.
 let wfPoll=null,wfNets=[];
-const wfEye=document.querySelector('#wfForm .pweye');if(wfEye)wfEye.innerHTML=EYE_OPEN;
-function wfMsg(t){$('wfScanMsg').textContent=t}
+const wfEye=document.querySelector('#wfDlgForm .pweye');if(wfEye)wfEye.innerHTML=EYE_OPEN;
+function wfMsg(t){$('wfDlgMsg').textContent=t}
 async function wfScan(force){wfMsg('starting scan…');
  try{const r=await fetch('/wifiscan'+(force?'?rescan=1':''),{credentials:'same-origin'});const s=await r.json();
   if(s.state==='done'){wfShow(s);return}
@@ -647,21 +659,23 @@ async function wfScan(force){wfMsg('starting scan…');
     if(s2.state==='done'){clearInterval(wfPoll);wfShow(s2)}
     else if(s2.state==='error'){clearInterval(wfPoll);wfMsg('scan failed - try again')}}catch(e){}},1500);
  }catch(e){wfMsg('scan request failed')}}
-function wfShow(s){wfNets=(s.networks||[]).filter(n=>n.ssid);$('wfScan').textContent='Refresh';
+function wfShow(s){wfNets=(s.networks||[]).filter(n=>n.ssid);$('wfDlgScan').textContent='Refresh';
  wfMsg(wfNets.length?('found '+wfNets.length+' network'+(wfNets.length>1?'s':'')+' - tap a name to use it'):'no named networks found');
- const box=$('wfNets');box.replaceChildren();
+ const box=$('wfDlgNets');box.replaceChildren();
  if(!wfNets.length)return;
  const t=el('table'),tb=el('tbody');t.append(tb);box.append(t);
  wfNets.forEach((n,i)=>{const tr=el('tr'),a=el('td',n.ssid),b=el('td',n.rssi+' dBm','mono'),c=el('td','ch '+n.ch,'dim'),d=el('td',n.enc?'secured':'open','dim');
   if(n.cur)a.append(' ',el('span','current','tag'));
   tr.style.cursor='pointer';tr.title='Use '+n.ssid;
-  tr.onclick=()=>{$('wfSsid').value=n.ssid;$('wfPw').focus();wfMsg('selected: '+n.ssid)};
+  tr.onclick=()=>{$('wfDlgSsid').value=n.ssid;$('wfDlgPw').focus();wfMsg('selected: '+n.ssid)};
   tr.append(a,b,c,d);tb.append(tr)})}
-$('wfScan').onclick=()=>wfScan(true);
-$('wfForm').onsubmit=async e=>{e.preventDefault();
- const ssid=$('wfSsid').value.trim();if(!ssid)return toast('enter a network name',true);
+$('wfOpen').onclick=()=>{$('wfDlg').classList.add('open');wfScan(true)};
+$('wfDlgScan').onclick=()=>wfScan(true);
+$('wfDlgCancel').onclick=()=>{$('wfDlg').classList.remove('open')};
+$('wfDlgForm').onsubmit=async e=>{e.preventDefault();
+ const ssid=$('wfDlgSsid').value.trim();if(!ssid)return toast('enter a network name',true);
  if(!confirm('Connect to "'+ssid+'"? The device saves the credentials and reboots.'))return;
- await api('/setwifi',{ssid,pass:$('wfPw').value})};
+ await api('/setwifi',{ssid,pass:$('wfDlgPw').value})};
 
 // Network addressing: DHCP server toggle + device static IP.
 let sipDirty=false;$('sipForm').addEventListener('input',()=>sipDirty=true);
@@ -671,7 +685,9 @@ $('dhcpBtn').onclick=()=>{const en=!last.dhcp;
 $('sipForm').onsubmit=async e=>{e.preventDefault();const f=e.target;
  if(await api('/setstaticip',{on:'1',ip:f.ip.value.trim(),gw:f.gw.value.trim(),mask:f.mask.value.trim(),dns:f.dns.value.trim()}))sipDirty=false};
 $('sipOff').onclick=()=>{if(confirm('Go back to DHCP for this device? Takes effect on the next Wi-Fi reconnect or reboot.'))api('/setstaticip',{on:'0'})};
-$('cfg').onsubmit=e=>{e.preventDefault();const data={};for(const i of $('cfg').elements){if(!i.name)continue;data[i.name]=i.type==='checkbox'?(i.checked?'1':'0'):i.value}data.rb_time=tpGet('rbTime');api('/api/config',data)};
+$('cfg').onsubmit=e=>{e.preventDefault();const data={};for(const i of $('cfg').elements){if(!i.name)continue;data[i.name]=i.type==='checkbox'?(i.checked?'1':'0'):i.value}api('/api/config',data)};
+$('txCfg').onsubmit=async e=>{e.preventDefault();const f=e.target;await api('/api/config',{txpower:f.txpower.value,wifips:f.wifips.value})};
+$('rbCfg').onsubmit=async e=>{e.preventDefault();const f=e.target;await api('/api/config',{rb_mode:f.rb_mode.value,rb_day:f.rb_day.value,rb_time:tpGet('rbTime')})};
 $('pSave').onclick=()=>api('/api/password',{current:$('pCur').value,next:$('pNew').value});
 
 // ---- DNS query log ----
