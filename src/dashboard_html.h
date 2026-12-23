@@ -174,15 +174,15 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 </div>
 </section>
 
-<section id=dnslog hidden><h2>DNS query log</h2><div class=card>
+<section id=dnslog hidden><h2>DNS Query Log</h2><div class=card>
 <div class=row style=margin-top:0>
-<button id=dlPause class=warn>Pause</button><button id=dlClear class=danger>Clear log</button>
-<span class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">UTC<select id=tzOff aria-label="Time zone"></select></span>
 <div class=combo id=dlSug style="flex:0 1 200px"><input id=dlFilter type=search placeholder="Filter domain, IP or result" aria-label="Filter query log" autocomplete=off><div id=dlSugList class=combo-list hidden></div></div>
 <div class=combo id=dlCombo style="flex:0 1 160px"><input id=dlClient placeholder="All clients" aria-label="Filter by client" autocomplete=off><div id=dlComboList class=combo-list hidden></div></div>
 <select id=dlResult aria-label="Filter by result" style="flex:0 0 auto"><option value="">All results<option value=allowed style="color:var(--good-ink)">Allowed<option value=blocked style="color:var(--bad-ink)">Blocked<option value=failed style="color:var(--warn-ink)">Failed<option value=rewritten style="color:var(--accent)">Rewritten</select>
+<span class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">UTC<select id=tzOff aria-label="Time zone"></select></span>
 <input id=dlDate type=date aria-label="Filter by date" style="flex:0 0 auto">
-<span class=hint id=dlInfo style="align-self:center"></span></div>
+<span class=hint id=dlInfo style="align-self:center"></span>
+<button id=dlPause class=warn style="margin-left:auto">Pause</button><button id=dlClear class=danger>Clear log</button></div>
 <div class=tw style="margin-top:10px"><table id=dlT><thead><tr><th>Date &amp;<br>Time</th><th>Client</th><th>Domain</th><th>Type</th><th>Result</th><th>Reason</th><th>Action</th></tr></thead><tbody></tbody></table></div>
 <div class=hint id=dlEmpty></div></div></section>
 

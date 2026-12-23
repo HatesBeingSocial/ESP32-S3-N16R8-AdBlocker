@@ -425,6 +425,14 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     other blocking UI (`.is-bad`, `button.blkbtn`, `button.danger`,
     `#toast.bad`, `.badge.solid.is-bad`) now reference these vars.
     `dash_check.js` regenerated, balance verified, both envs build.
+35. **Query Log page layout adjustments (2026-12-23)** — section header
+    "DNS query log" → "DNS Query Log" (nav already said "Query Log").
+    Reordered filter row: text filter, client dropdown, result dropdown,
+    UTC selector, date picker (the `<input type=date>` is already the
+    browser's native picker — no separate typing box), info hint, then
+    Pause and Clear log buttons moved to the right edge via
+    `margin-left:auto`. `dash_check.js` regenerated, balance verified,
+    both envs build.
 
 ## 5. Conventions & rules
 
