@@ -214,6 +214,22 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     ~8.7 MB `tools/blocklist.bin` (1.7M domains) exceeds the ~5.9 MB
     dashboard/remote staging limit — upload/OTA of it is rejected by
     design; use `data/` (~865 KB) or `docs/` (~728 KB) builds.
+18. **Upload reboot + staging space (2026-12-23)** — user report: blocklist
+    upload drops the connection and the device restarts with the old list.
+    Likely cause: commit validation (sorted-hash scan + SHA-256 pass over
+    multi-MB files) and remote `writeToStream` stalled the loop past the
+    5 s task watchdog. Changes: (a) TWDT re-init to 30 s in `setup()`
+    (`esp_task_wdt_deinit`/`init`/`add` — this core has no
+    `esp_task_wdt_reconfigure`; re-subscribes loopTask + idle tasks);
+    (b) `esp_task_wdt_reset()` feeds added in the bloom read, sorted-hash
+    scan and `sha256File` loops; (c) `beginBlocklistSwap()` now deletes
+    the LIVE list up front — staging needs ~1x file size not ~2x, so the
+    ~8.7 MB `tools/blocklist.bin` now fits; trade-off: failed/interrupted
+    downloads leave no blocklist until next success (custom rules still
+    work; empty list retries remote fetch every 60 s → self-heals);
+    (d) dashboard `upload()` keeps a "still working" toast every 4 s
+    during the transfer+commit and a delayed hint toast on failure
+    (`dash_check.js` regenerated, brace/paren balance verified).
 
 ## 5. Conventions & rules
 

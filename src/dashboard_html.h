@@ -598,7 +598,12 @@ $('resume').onclick=()=>api('/api/blocking/resume');
 document.querySelectorAll('form[data-add]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const list=f.dataset.add,i=f.querySelector('input');if(i.value.trim()&&await api('/api/rules/add',{list,d:i.value.trim()}))i.value=''});
 $('blSave').onclick=()=>api('/api/blocklist/settings',{u:$('blUrl').value.trim(),h:$('blInterval').value});
 $('blNow').onclick=()=>api('/api/blocklist/update');
-function upload(path,input){const f=$(input).files[0];if(!f)return toast('choose a file first',true);const fd=new FormData();fd.append('f',f);toast('uploading '+(f.size/1048576).toFixed(2)+' MB...');api(path,null,fd)}
+async function upload(path,input){const f=$(input).files[0];if(!f)return toast('choose a file first',true);const fd=new FormData();fd.append('f',f);
+ const mb=(f.size/1048576).toFixed(1);
+ toast('uploading '+mb+' MB - keep this page open; the device may reboot');
+ const t=setInterval(()=>toast('still working - '+mb+' MB upload in progress'),4000);
+ const ok=await api(path,null,fd);clearInterval(t);
+ if(!ok)setTimeout(()=>toast('upload did not finish - if the device rebooted, wait ~1 min and refresh; an empty list retries the remote update automatically',true),5200)}
 $('blUpload').onclick=()=>upload('/api/blocklist/upload','blFile');
 
 // Updates: checked automatically when the page loads. The device checks its

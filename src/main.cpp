@@ -66,6 +66,7 @@
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_netif.h"
+#include "esp_task_wdt.h"
 #include "lwip/etharp.h"
 #include "lwip/netif.h"
 #include "mbedtls/sha256.h"
@@ -2543,7 +2544,18 @@ static void loadBloomFromBlocklist(File& f) {
   if (bloomBits > 0 && bloomK > 0) {
     bloomFilter = allocBloom(bloomBytes);
     if (bloomFilter) {
-      if (f.read(bloomFilter, bloomBytes) != bloomBytes) {
+      // Chunked + WDT feed: a multi-MB LittleFS read in one call can stall
+      // the loop long enough to trip the task watchdog on big lists.
+      size_t got = 0;
+      while (got < bloomBytes) {
+        size_t want = bloomBytes - got;
+        if (want > 8192) want = 8192;
+        size_t n = f.read(bloomFilter + got, want);
+        if (n == 0) break;
+        got += n;
+        esp_task_wdt_reset();
+      }
+      if (got != bloomBytes) {
         LOGN("[bl] bloom short read - running without bloom");
         free(bloomFilter); bloomFilter = nullptr;
         bloomBits = 0; bloomK = 0;
@@ -2588,6 +2600,7 @@ static bool sha256File(const char* path, uint8_t out[32]) {
   bool ok = (mbedtls_sha256_starts(&ctx, 0) == 0);
   while (ok && f.available()) {
     size_t n = f.read(chunk, sizeof(chunk));
+    esp_task_wdt_reset();  // multi-MB hash pass must not trip the watchdog
     if (n == 0) break;
     if (mbedtls_sha256_update(&ctx, chunk, n) != 0) ok = false;
   }
@@ -2596,6 +2609,7 @@ static bool sha256File(const char* path, uint8_t out[32]) {
   bool ok = (mbedtls_sha256_starts_ret(&ctx, 0) == 0);
   while (ok && f.available()) {
     size_t n = f.read(chunk, sizeof(chunk));
+    esp_task_wdt_reset();
     if (n == 0) break;
     if (mbedtls_sha256_update_ret(&ctx, chunk, n) != 0) ok = false;
   }
@@ -2682,12 +2696,17 @@ static void reopenBlocklist() {
                      (double)(bloomFprTheory * 100.0f), blSigned ? "signed" : "unverified");
 }
 static void beginBlocklistSwap() {
-  // Keep serving the live blocklist while the replacement downloads/uploads.
-  // Only the staging files "/blocklist.new" (+ optional ".new.sig") are
-  // touched here; the live files are replaced atomically in
-  // commitNewBlocklist() after validation.
+  // Drop the live list up front: staging then needs only ~1x the file size
+  // instead of ~2x, so lists up to nearly the whole LittleFS partition fit
+  // (previously ~5.9 MB max for upload/OTA). Trade-off: a failed or
+  // interrupted download leaves NO blocklist until the next success - but
+  // custom rules still apply (numHashes==0 no longer gates them) and the
+  // remote fetch retries every 60 s on an empty list, so it self-heals.
+  LittleFS.remove(BLOCKLIST_PATH);
+  LittleFS.remove(BLOCKLIST_SIG_PATH);
   LittleFS.remove("/blocklist.new");
   LittleFS.remove("/blocklist.new.sig");
+  reopenBlocklist();  // live file is gone -> numHashes=0, bloom freed
 }
 static bool commitNewBlocklist() {
   File f = LittleFS.open("/blocklist.new", "r");
@@ -2726,6 +2745,7 @@ static bool commitNewBlocklist() {
             size_t want = (size_t)(nh - seen) * HASH_BYTES;
             if (want > sizeof(chunk)) want = sizeof(chunk) - (sizeof(chunk) % HASH_BYTES);
             int n = chk.read(chunk, want);
+            esp_task_wdt_reset();  // multi-MB scan must not trip the watchdog
             if (n <= 0) { sorted = false; break; }
             for (int k = 0; k + HASH_BYTES <= n; k += HASH_BYTES) {
               uint64_t v = 0;
@@ -4403,6 +4423,22 @@ void setup() {
   Serial.begin(115200);
   delay(300);
   LOGN("\n[s3-adblock] booting");
+
+  // Blocklist commit/OTA legitimately stalls the loop for tens of seconds
+  // (LittleFS scans, TLS fetch, multi-MB writes). The default 5 s task
+  // watchdog would reboot mid-write and lose the upload - relax it to 30 s;
+  // genuine hangs still trip it. Re-init and re-subscribe this task plus
+  // the idle tasks the core config normally watches.
+  esp_task_wdt_deinit();
+  if (esp_task_wdt_init(30, true) == ESP_OK) {
+    esp_task_wdt_add(xTaskGetCurrentTaskHandle());
+#if CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0
+    esp_task_wdt_add(xTaskGetIdleTaskHandleForCPU(0));
+#endif
+#if CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1
+    esp_task_wdt_add(xTaskGetIdleTaskHandleForCPU(1));
+#endif
+  }
 
   if (!LittleFS.begin(true)) LOGN("LittleFS FAILED");
 
