@@ -193,11 +193,14 @@ function render(s){const d=s.dns,bl=s.blocklist;
  const r=rates();chartPts=r;const qr=r.slice(-24).map(p=>p.a+p.b),br=r.slice(-24).map(p=>p.b);
  const lastRate=r.length?Math.round(r[r.length-1].a+r[r.length-1].b):null;
  const rw=s.rewrites,rwLive=rw.items.filter(x=>!x.wait),rwExp=rwLive.filter(x=>!x.forever),rwNext=rwExp.length?Math.min(...rwExp.map(x=>x.s)):0;
+ const bm=s.bloomsz||0,bmPsram=/PSRAM/.test(s.bloomTxt||'');
+ const bmTxt=bm>=1048576?mb(bm):(bm>=1024?kb(bm)+' KB':bm+' B');
  $('tiles').replaceChildren(
   tile('Queries',compact(d.queries),lastRate===null?'since boot':lastRate+' per min now',qr,'var(--s-allowed)'),
   tile('Blocked',compact(d.blocked),pct(d.blocked,d.queries)+'% of queries',br,'var(--s-blocked)'),
   tile('Rewrites',fmt(rw.items.length),fmt(d.rewritten)+' answered since boot'+(rwExp.length?' · next expiry '+left(rwNext):rwLive.length?' · none expire':' · none active')+(rw.items.length>rwLive.length?' · '+(rw.items.length-rwLive.length)+' pending clock':'')),
   tile('Blocklist',compact(bl.entries),'domains on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')),
+  tile('Bloom filter',bm?bmTxt:'off',bm?((bmPsram?'PSRAM':'SRAM')+' pre-filter · fpr '+(s.bloomFpr*100).toFixed(1)+'%'):'lookups check flash directly'),
   tile('Clients',fmt(s.clients.length),s.clients.filter(c=>c.banned).length+' banned'));
  // Chart legend + chart
  const lp=r[r.length-1];$('qLegend').replaceChildren(key('var(--s-allowed)','allowed',lp?Math.round(lp.a)+'/min':'–',1),key('var(--s-blocked)','blocked',lp?Math.round(lp.b)+'/min':'–',1));drawChart();
@@ -250,11 +253,6 @@ function render(s){const d=s.dns,bl=s.blocklist;
  const blU=s.blsize||0,blP=ft?100*blU/ft:0;
  $('blV').textContent=ft?mb(blU)+' of '+mb(ft)+' LittleFS':'—';
  $('blB').style.width=ft?Math.max(2,Math.min(100,blP))+'%':'0%';$('blB').style.background=blP>90?'var(--bad)':'var(--s-blocked)';
- const bm=s.bloomsz||0,bmPsram=/PSRAM/.test(s.bloomTxt||''),bmDen=bmPsram?(s.psramTotal||hpTot):hpTot;
- const bmTxt=bm>=1048576?mb(bm):(bm>=1024?kb(bm)+' KB':bm+' B');
- $('bloomV').textContent=bm?(bmTxt+(bmDen?' of '+mb(bmDen):'')+(bmPsram?' PSRAM':' SRAM')):'off';
- const bc=s.bloomChecks||0;
- $('bloomDiag').textContent=bc?fmt(bc)+' suffix checks · '+fmt(s.bloomMisses)+' skipped flash · '+fmt(s.flashChecks)+' flash lookups · theory fpr '+(s.bloomFpr*100).toFixed(2)+'%':'no lookups yet';
  // Network addressing card (settings tab)
  const db=$('dhcpBtn');db.textContent=s.dhcp?'Disable':'Enable';db.className=s.dhcp?'danger':'primary';
  $('dhcpState').textContent=s.dhcp?'On - clients get IPs from this device.':'Off - clients get IPs from your router.';

@@ -399,6 +399,14 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     - WDT feed added per chunk in the bloom build loop.
     Both envs build; flashed and verified (google.com 252 ms upstream,
     block 37 ms, rewrite 8 ms).
+32. **Bloom filter is now a stat tile (2026-12-23)** — removed the
+    standalone Overview card (and its `#bloomV`/`#bloomDiag`/`#bloomB`
+    elements + render code); bloom renders via `tile()` between
+    Blocklist and Clients in `#tiles`, same size/design as the other
+    tiles: value = size (`2.0 MB`/`off`), sub = `PSRAM|SRAM pre-filter ·
+    fpr N.N%` (uses adapted `s.bloomFpr`, not `bloomFprTheory`). The
+    per-lookup counters are no longer shown in the UI. `dash_check.js`
+    regenerated, balance verified, both envs build.
 
 ## 5. Conventions & rules
 
