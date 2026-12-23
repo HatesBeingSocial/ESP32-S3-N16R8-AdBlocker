@@ -70,6 +70,7 @@ button:hover{border-color:var(--axis)}button:disabled{opacity:.55;cursor:default
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 button.danger{color:var(--bad-ink)}button.warn{color:var(--warn-ink)}button.blkbtn{background:var(--raised);border-color:var(--bad);color:var(--bad-ink)}button.allowbtn{background:var(--raised);border-color:var(--good);color:var(--good-ink)}button.ghost{background:none;border-color:transparent;color:var(--accent);padding:4px 6px;min-height:0}
 button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.row button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 input,select{background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:7px 10px;min-height:34px;min-width:0}
 .factive{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent)}
 input[type=checkbox]{min-height:0;width:16px;height:16px;accent-color:var(--accent)}input[type=file]{border-style:dashed;max-width:100%}
@@ -94,14 +95,14 @@ th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;
 .badge.solid.is-warn{background:var(--warn);color:#33270a}
 .badge.solid.is-bad{background:var(--bad)}
 .tag{font-size:11px;font-weight:500;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink2);white-space:nowrap;letter-spacing:.01em}
-.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto;padding:2px}
+.chips{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;padding:2px}
 .combo{position:relative}.combo>input{width:100%}
 .combo-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);max-height:230px;overflow-y:auto;z-index:6;padding:4px}
 .combo-list>div{padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px}
 .combo-list>div:hover{background:var(--raised)}
 .combo-list .cip{font-weight:500}
 .combo-list .cmeta{color:var(--ink2);font-size:12px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip{display:inline-flex;align-items:center;gap:2px;background:var(--raised);border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px;font-size:12.5px;max-width:100%}
+.chip{display:flex;align-items:center;gap:6px;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}
 .qc-g{color:var(--good-ink)}.qc-b{color:var(--bad-ink)}.qc-w{color:var(--warn-ink)}.qc-ac{color:var(--accent)}
 .chip span{overflow:hidden;text-overflow:ellipsis}.chip button{min-height:0;padding:0 7px;border:0;background:none;color:var(--muted);font-size:16px;line-height:1.3}.chip button:hover{color:var(--bad-ink)}
 fieldset{border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;margin:0;background:var(--surface);min-width:0}
@@ -146,7 +147,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
 <div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span><span id=pUpT class=pill title="Uptime"><span>…</span></span></div>
 <button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class=ghost title="Clear the device's DNS lookup caches">Flush DNS</button><button id=reboot class=ghost>Reboot</button><button id=logout>Log out</button></div>
-<nav class=tabs aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Settings</a><a href=#device>Device</a></nav></header>
+<nav class=tabs aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Settings</a><a href=#device>Device</a></nav></header>
 <main>
 <div id=offline class="banner bad" hidden><p><b>Can't reach the device.</b> Retrying every few seconds; the page keeps the last values.</p></div>
 <section id=overview aria-labelledby=hOv><h2 id=hOv class=sr>Overview</h2>
@@ -195,16 +196,17 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=tw style="margin-top:10px"><table id=qsT><thead><tr><th>Domain</th><th>Client</th><th class=n>Hits</th></tr></thead><tbody></tbody></table></div>
 <div class=hint id=qsEmpty></div></div></section>
 
-<section id=lists hidden><h2>Blocklist &amp; rules</h2><div class=grid>
+<section id=lists hidden><h2>Blocklist &amp; Rules</h2><div class=grid>
 <div class=card><h3>Blocklist</h3><div id=blInfo></div>
 <div class=row><label class=fld style=flex-basis:100%>List URL<input id=blUrl placeholder="https://.../blocklist.bin"></label></div>
-<div class=row><label class=fld style="flex:0 1 180px">Update interval<select id=blInterval><option value=1>Every hour<option value=6>Every 6 hours<option value=12>Every 12 hours<option value=24>Daily</select></label></div>
-<div class=row><button id=blSave>Save</button><button id=blNow>Update now</button></div>
-<div class=row><input type=file id=blFile accept=.bin aria-label="Blocklist file"><button id=blUpload>Upload list</button></div>
-<div class=hint>Format v2 lists from <code>tools/build_blocklist.py</code>. A bad download or upload never replaces the current list.</div></div>
-<div class=card><h3>Blacklist</h3><form class=row data-add=block><input id=addBlock placeholder="ads.example.com" aria-label="Domain to block" autocapitalize=off spellcheck=false><button class=blkbtn>Block</button></form><div class=chips id=ruleBlock></div>
+<div class=row><label class=fld style="flex:0 1 180px">Update Interval<select id=blInterval><option value=1>Every hour<option value=6>Every 6 hours<option value=12>Every 12 hours<option value=24>Daily</select></label></div>
+<div class=row><button id=blSave>Save</button><button id=blNow>Update Now</button></div>
+<h4 style=margin:14px 0 8px>Upload Blocklist</h4>
+<div class=row><input type=file id=blFile accept=.bin,.bin.sig aria-label="Blocklist file"><button id=blUpload>Upload List</button></div>
+<div class=hint>Accepts both unverified and signed blocklists. Format v2 lists from <code>tools/build_blocklist.py</code>. A bad download or upload never replaces the current list.</div></div>
+<div class=card><h3>Blacklist</h3><form class=row data-add=block><input id=addBlock placeholder="ads.example.com" aria-label="Domain to block" autocapitalize=off spellcheck=false><button class=blkbtn>Block</button></form><div id=ruleBlock></div>
 <div class=hint>Blocks the domain and its subdomains. Devices cache DNS answers — if a blocked site still loads, flush the device's DNS cache or wait for the record's TTL to expire.</div></div>
-<div class=card><h3>Whitelist</h3><form class=row data-add=allow><input id=addAllow placeholder="cdn.example.com" aria-label="Domain to allow" autocapitalize=off spellcheck=false><button class=allowbtn>Allow</button></form><div class=chips id=ruleAllow></div>
+<div class=card><h3>Whitelist</h3><form class=row data-add=allow><input id=addAllow placeholder="cdn.example.com" aria-label="Domain to allow" autocapitalize=off spellcheck=false><button class=allowbtn>Allow</button></form><div id=ruleAllow></div>
 <div class=hint>Always resolves, even if the blocklist has it.</div></div></div></section>
 
 <section id=rewrites hidden><h2>Rewrites</h2><div class=card>
@@ -511,8 +513,8 @@ function render(s){const d=s.dns,bl=s.blocklist;
   tr.append(el('td',u.name,'mono'),el('td',transport(u.name,u.encrypted)),td);return tr}));
  if(!s.upstreams.length){const tr=el('tr'),td=el('td','No lookups forwarded yet','hint');td.colSpan=3;tr.append(td);$('ups').tBodies[0].append(tr)}
  // Blocklist
- const st=el('div',undefined,'badge is-warn');st.append(el('i',undefined,'dot'),'Last update: '+bl.lastResult);
- const dl=el('dl',undefined,'kv');for(const [k,v] of [['Domains',fmt(bl.entries)+' on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')],['Next update',bl.time]])dl.append(el('dt',k),el('dd',v));
+ const st=el('div',undefined,'badge is-warn');st.append(el('i',undefined,'dot'),'Last Update: '+(bl.lastResult||'Never'));
+ const dl=el('dl',undefined,'kv');for(const [k,v] of [['Domains',fmt(bl.entries)+' on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')]])dl.append(el('dt',k),el('dd',v));
  $('blInfo').replaceChildren(dl,el('div',undefined,'row'));$('blInfo').lastChild.append(st);
  if(document.activeElement!==$('blUrl'))$('blUrl').value=bl.url;
  if(document.activeElement!==$('blInterval'))$('blInterval').value=String(bl.intervalH||24);
@@ -521,7 +523,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
  $('rbNext').textContent=rb.mode==='off'?'The device restarts only when it needs to (updates, settings).':
   'Reboots '+(rb.mode==='weekly'?(DAYS[rb.day]||'')+' ':'every day ')+'at '+(rb.time||'--:--')+' · next in '+rbNext;
  for(const [list,id] of [['block','ruleBlock'],['allow','ruleAllow']]){const items=s.rules[list];
-  $(id).replaceChildren(...(items.length?items.map(dm=>{const c=el('span',undefined,'chip'),b=el('button','×');b.title='Remove '+dm;b.setAttribute('aria-label','Remove '+dm);b.onclick=()=>api('/api/rules/remove',{list,d:dm});c.append(el('span',dm,'mono'),b);return c}):[el('span','No rules yet','hint')]))}
+  $(id).replaceChildren(...(items.length?items.map(dm=>{const c=el('div',undefined,'chip'),b=el('button','×');b.title='Remove '+dm;b.setAttribute('aria-label','Remove '+dm);b.onclick=()=>api('/api/rules/remove',{list,d:dm});c.append(el('span',dm,'mono'),b);return c}):[el('span','No rules yet','hint')]))}
  renderClients();renderRewrites(s);
  // Device health cards (kept separate from ad-blocking stats on Overview)
  const rq=s.rssi>=-55?['excellent','var(--good)']:s.rssi>=-67?['good','var(--s-allowed)']:s.rssi>=-75?['fair','var(--warn)']:s.rssi>=-85?['weak','var(--s-fwd)']:['worst','var(--bad)'],q=rq[0],qc=rq[1],qp=Math.max(5,Math.min(100,(s.rssi+95)*100/60));
@@ -601,15 +603,15 @@ $('rwForm').onsubmit=async e=>{e.preventDefault();const f=e.target,d=f.d.value.t
 document.querySelectorAll('[data-pause]').forEach(b=>b.onclick=()=>api('/api/blocking/pause',{s:b.dataset.pause}));
 $('resume').onclick=()=>api('/api/blocking/resume');
 document.querySelectorAll('form[data-add]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const list=f.dataset.add,i=f.querySelector('input');if(i.value.trim()&&await api('/api/rules/add',{list,d:i.value.trim()}))i.value=''});
-$('blSave').onclick=()=>api('/api/blocklist/settings',{u:$('blUrl').value.trim(),h:$('blInterval').value});
-$('blNow').onclick=()=>api('/api/blocklist/update');
+$('blSave').onclick=async()=>{const b=$('blSave');b.classList.add('on');await api('/api/blocklist/settings',{u:$('blUrl').value.trim(),h:$('blInterval').value});b.classList.remove('on')};
+$('blNow').onclick=async()=>{const b=$('blNow');b.classList.add('on');await api('/api/blocklist/update');b.classList.remove('on')};
 async function upload(path,input){const f=$(input).files[0];if(!f)return toast('choose a file first',true);const fd=new FormData();fd.append('f',f);
  const mb=(f.size/1048576).toFixed(1);
  toast('uploading '+mb+' MB - keep this page open; the device may reboot');
  const t=setInterval(()=>toast('still working - '+mb+' MB upload in progress'),4000);
  const ok=await api(path,null,fd);clearInterval(t);
  if(!ok)setTimeout(()=>toast('upload did not finish - if the device rebooted, wait ~1 min and refresh; an empty list retries the remote update automatically',true),5200)}
-$('blUpload').onclick=()=>upload('/api/blocklist/upload','blFile');
+$('blUpload').onclick=async()=>{const b=$('blUpload');b.classList.add('on');await upload('/api/blocklist/upload','blFile');b.classList.remove('on')};
 
 // Updates: checked automatically when the page loads. The device checks its
 // own release channel and reports the result; installs go through the manual

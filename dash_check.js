@@ -216,8 +216,8 @@ function render(s){const d=s.dns,bl=s.blocklist;
   tr.append(el('td',u.name,'mono'),el('td',transport(u.name,u.encrypted)),td);return tr}));
  if(!s.upstreams.length){const tr=el('tr'),td=el('td','No lookups forwarded yet','hint');td.colSpan=3;tr.append(td);$('ups').tBodies[0].append(tr)}
  // Blocklist
- const st=el('div',undefined,'badge is-warn');st.append(el('i',undefined,'dot'),'Last update: '+bl.lastResult);
- const dl=el('dl',undefined,'kv');for(const [k,v] of [['Domains',fmt(bl.entries)+' on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')],['Next update',bl.time]])dl.append(el('dt',k),el('dd',v));
+ const st=el('div',undefined,'badge is-warn');st.append(el('i',undefined,'dot'),'Last Update: '+(bl.lastResult||'Never'));
+ const dl=el('dl',undefined,'kv');for(const [k,v] of [['Domains',fmt(bl.entries)+' on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')]])dl.append(el('dt',k),el('dd',v));
  $('blInfo').replaceChildren(dl,el('div',undefined,'row'));$('blInfo').lastChild.append(st);
  if(document.activeElement!==$('blUrl'))$('blUrl').value=bl.url;
  if(document.activeElement!==$('blInterval'))$('blInterval').value=String(bl.intervalH||24);
@@ -226,7 +226,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
  $('rbNext').textContent=rb.mode==='off'?'The device restarts only when it needs to (updates, settings).':
   'Reboots '+(rb.mode==='weekly'?(DAYS[rb.day]||'')+' ':'every day ')+'at '+(rb.time||'--:--')+' · next in '+rbNext;
  for(const [list,id] of [['block','ruleBlock'],['allow','ruleAllow']]){const items=s.rules[list];
-  $(id).replaceChildren(...(items.length?items.map(dm=>{const c=el('span',undefined,'chip'),b=el('button','×');b.title='Remove '+dm;b.setAttribute('aria-label','Remove '+dm);b.onclick=()=>api('/api/rules/remove',{list,d:dm});c.append(el('span',dm,'mono'),b);return c}):[el('span','No rules yet','hint')]))}
+  $(id).replaceChildren(...(items.length?items.map(dm=>{const c=el('div',undefined,'chip'),b=el('button','×');b.title='Remove '+dm;b.setAttribute('aria-label','Remove '+dm);b.onclick=()=>api('/api/rules/remove',{list,d:dm});c.append(el('span',dm,'mono'),b);return c}):[el('span','No rules yet','hint')]))}
  renderClients();renderRewrites(s);
  // Device health cards (kept separate from ad-blocking stats on Overview)
  const rq=s.rssi>=-55?['excellent','var(--good)']:s.rssi>=-67?['good','var(--s-allowed)']:s.rssi>=-75?['fair','var(--warn)']:s.rssi>=-85?['weak','var(--s-fwd)']:['worst','var(--bad)'],q=rq[0],qc=rq[1],qp=Math.max(5,Math.min(100,(s.rssi+95)*100/60));
@@ -306,15 +306,15 @@ $('rwForm').onsubmit=async e=>{e.preventDefault();const f=e.target,d=f.d.value.t
 document.querySelectorAll('[data-pause]').forEach(b=>b.onclick=()=>api('/api/blocking/pause',{s:b.dataset.pause}));
 $('resume').onclick=()=>api('/api/blocking/resume');
 document.querySelectorAll('form[data-add]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const list=f.dataset.add,i=f.querySelector('input');if(i.value.trim()&&await api('/api/rules/add',{list,d:i.value.trim()}))i.value=''});
-$('blSave').onclick=()=>api('/api/blocklist/settings',{u:$('blUrl').value.trim(),h:$('blInterval').value});
-$('blNow').onclick=()=>api('/api/blocklist/update');
+$('blSave').onclick=async()=>{const b=$('blSave');b.classList.add('on');await api('/api/blocklist/settings',{u:$('blUrl').value.trim(),h:$('blInterval').value});b.classList.remove('on')};
+$('blNow').onclick=async()=>{const b=$('blNow');b.classList.add('on');await api('/api/blocklist/update');b.classList.remove('on')};
 async function upload(path,input){const f=$(input).files[0];if(!f)return toast('choose a file first',true);const fd=new FormData();fd.append('f',f);
  const mb=(f.size/1048576).toFixed(1);
  toast('uploading '+mb+' MB - keep this page open; the device may reboot');
  const t=setInterval(()=>toast('still working - '+mb+' MB upload in progress'),4000);
  const ok=await api(path,null,fd);clearInterval(t);
  if(!ok)setTimeout(()=>toast('upload did not finish - if the device rebooted, wait ~1 min and refresh; an empty list retries the remote update automatically',true),5200)}
-$('blUpload').onclick=()=>upload('/api/blocklist/upload','blFile');
+$('blUpload').onclick=async()=>{const b=$('blUpload');b.classList.add('on');await upload('/api/blocklist/upload','blFile');b.classList.remove('on')};
 
 // Updates: checked automatically when the page loads. The device checks its
 // own release channel and reports the result; installs go through the manual

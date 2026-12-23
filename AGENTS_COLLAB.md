@@ -433,6 +433,22 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     Pause and Clear log buttons moved to the right edge via
     `margin-left:auto`. `dash_check.js` regenerated, balance verified,
     both envs build.
+36. **Blocklist & Rules page changes (2026-12-23)** — nav label
+    "Blocklist & rules" → "Blocklist & Rules", section header updated
+    to match. Blocklist card: "Update interval" → "Update Interval",
+    "Update now" → "Update Now", "Upload list" → "Upload List". Added
+    "Upload Blocklist" heading before the file input. File input now
+    accepts `.bin` and `.bin.sig` (signed lists); hint updated to say
+    "Accepts both unverified and signed blocklists." Removed "Next
+    update" from blocklist info; "Last update" → "Last Update:" with
+    dynamic "Never" when empty. Added `.row button.on` CSS rule
+    (accent fill) and wired Save/Update Now/Upload List buttons to add
+    `.on` during async calls then remove on completion. Blacklist and
+    Whitelist: `.chips` changed from flex-wrap to flex-direction:column,
+    `.chip` changed from inline-flex 99px pill to flex row with 8px
+    border-radius, gaps increased to 6px — rules now stack vertically
+    as pill-shaped rows instead of side-by-side pills. `dash_check.js`
+    regenerated, balance verified, both envs build.
 
 ## 5. Conventions & rules
 
