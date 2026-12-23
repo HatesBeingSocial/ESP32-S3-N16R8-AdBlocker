@@ -246,10 +246,9 @@ function render(s){const d=s.dns,bl=s.blocklist;
  const blU=s.blsize||0,blP=ft?100*blU/ft:0;
  $('blV').textContent=ft?mb(blU)+' of '+mb(ft)+' LittleFS':'—';
  $('blB').style.width=ft?Math.max(2,Math.min(100,blP))+'%':'0%';$('blB').style.background=blP>90?'var(--bad)':'var(--s-blocked)';
- const bm=s.bloomsz||0,bmPsram=/PSRAM/.test(s.bloomTxt||''),bmDen=bmPsram?(s.psramTotal||hpTot):hpTot,bmP=bmDen?100*bm/bmDen:0;
+ const bm=s.bloomsz||0,bmPsram=/PSRAM/.test(s.bloomTxt||''),bmDen=bmPsram?(s.psramTotal||hpTot):hpTot;
  const bmTxt=bm>=1048576?mb(bm):(bm>=1024?kb(bm)+' KB':bm+' B');
  $('bloomV').textContent=bm?(bmTxt+(bmDen?' of '+mb(bmDen):'')+(bmPsram?' PSRAM':' SRAM')):'off';
- $('bloomB').style.width=bmP?Math.max(2,Math.min(100,bmP))+'%':'0%';$('bloomB').style.background=bmP>30?'var(--warn)':'var(--good)';
  const bc=s.bloomChecks||0;
  $('bloomDiag').textContent=bc?fmt(bc)+' suffix checks · '+fmt(s.bloomMisses)+' skipped flash · '+fmt(s.flashChecks)+' flash lookups · theory fpr '+(s.bloomFpr*100).toFixed(2)+'%':'no lookups yet';
  // Network addressing card (settings tab)

@@ -335,6 +335,14 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     `loadQStats()` no longer clamps/rewrites the control; onchange just
     stores `+value` into `qsTop`. `dash_check.js` regenerated, balance
     verified, both envs build.
+27. **Bloom filter card moved to Overview (2026-12-23)** — removed from
+    the Blocklist & rules grid; now sits in the Overview second-row
+    grid between "Queries per minute" and "Device Diagnostics". The
+    size meter bar (`#bloomB`) is gone — card is h3 + hint + a
+    `devlab` Size row (`#bloomV`) + stats hint (`#bloomDiag`), matching
+    the neighboring cards. JS no longer touches `bloomB`; `bloomV` text
+    unchanged. `dash_check.js` regenerated, balance verified, both
+    envs build.
 
 ## 5. Conventions & rules
 
