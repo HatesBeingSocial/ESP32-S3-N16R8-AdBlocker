@@ -68,6 +68,10 @@ button,input,select{font:inherit;color:var(--ink)}
 button{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;min-height:36px;font-weight:500;letter-spacing:.01em}
 button:hover{border-color:var(--axis)}button:disabled{opacity:.55;cursor:default}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.header-action{font-weight:700}
+#dnsflush.header-action{background:#256abf;border-color:#256abf;color:#fff}
+#reboot.header-action{background:#fab219;border-color:#fab219;color:#241700}
+#logout.header-action{background:#b91c1c;border-color:#b91c1c;color:#fff}
 button.danger{color:var(--bad-ink)}button.warn{color:var(--warn-ink)}button.blkbtn{background:var(--raised);border-color:var(--bad);color:var(--bad-ink)}button.allowbtn{background:var(--raised);border-color:var(--good);color:var(--good-ink)}button.ghost{background:none;border-color:transparent;color:var(--accent);padding:4px 6px;min-height:0}
 button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 .row button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -146,7 +150,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <header class=top><div class=bar>
 <div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
 <div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span><span id=pUpT class=pill title="Uptime"><span>…</span></span></div>
-<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush style="background:var(--accent);border-color:var(--accent);color:var(--accent-ink)">Flush DNS</button><button id=reboot style="background:var(--warn);border-color:var(--warn);color:var(--warn-ink)">Reboot</button><button id=logout style="background:var(--bad);border-color:var(--bad);color:var(--bad-ink)">Log Out</button></div>
+<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class="header-action">Flush DNS</button><button id=reboot class="header-action">Reboot</button><button id=logout class="header-action">Log Out</button></div>
 <nav class=tabs aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav></header>
 <main>
 <div id=offline class="banner bad" hidden><p><b>Can't reach the device.</b> Retrying every few seconds; the page keeps the last values.</p></div>

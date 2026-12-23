@@ -492,6 +492,11 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     `#wfOpen` / `#wfDlgCancel` JS handlers (kept existing `wfDlg*` IDs and
     `wfScan`/`wfShow` flow). `dash_check.js` regenerated, brace/paren
     balance verified, both envs build.
+43. **Header action text contrast (2026-12-24)** — replaced
+    theme-dependent inline text colors on Flush DNS, Reboot, and Log Out
+    with explicit fixed classes: bold white text on blue/red and bold dark
+    text on amber. This keeps labels readable in both light and dark
+    dashboard themes; updated `src/dashboard_html.h`.
 
 ## 5. Conventions & rules
 
