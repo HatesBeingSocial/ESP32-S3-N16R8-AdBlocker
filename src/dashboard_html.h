@@ -162,9 +162,6 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=devrow><div class=devlab>File System<b id=fsV>–</b></div><div class=meter style="margin:4px 0"><i id=fsB></i></div></div>
 <div class=devrow><div class=devlab>Firmware<b id=fwV>–</b></div><div class=meter style="margin:4px 0"><i id=fwB></i></div></div>
 <div class=devrow><div class=devlab>Blocklist<b id=blV>–</b></div><div class=meter style="margin:4px 0"><i id=blB></i></div></div>
-<div class=devsec>Filtering</div>
-<div class=devrow><div class=devlab>Bloom filter<b id=bloomV>–</b></div><div class=meter style="margin:4px 0"><i id=bloomB></i></div><div class=hint>Pre-filter kept in RAM - speeds up blocklist lookups</div></div>
-<div class=hint id=bloomDiag style="margin:-4px 0 4px"></div>
 <div class=hint>Memory and storage bars fill as they are used; red means over 85% used.</div></div></div>
 <h2>Upstream DNS</h2><div class=card><div class=tw><table id=ups><thead><tr><th>Upstream</th><th>Transport</th><th>State</th></tr></thead><tbody></tbody></table></div>
 <div class=hint style=margin-top:6px>The target firmware uses one UDP resolver at a time; it does not expose upstream health probes or encrypted DNS settings.</div>
@@ -199,6 +196,9 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=row><button id=blSave>Save</button><button id=blNow>Update now</button></div>
 <div class=row><input type=file id=blFile accept=.bin aria-label="Blocklist file"><button id=blUpload>Upload list</button></div>
 <div class=hint>Format v2 lists from <code>tools/build_blocklist.py</code>. A bad download or upload never replaces the current list.</div></div>
+<div class=card><h3>Bloom filter</h3>
+<div class=devrow style="margin-top:0"><div class=devlab>Size<b id=bloomV>–</b></div><div class=meter style="margin:4px 0"><i id=bloomB></i></div><div class=hint>Pre-filter kept in RAM - speeds up blocklist lookups</div></div>
+<div class=hint id=bloomDiag style="margin:-4px 0 4px"></div></div>
 <div class=card><h3>Blacklist</h3><form class=row data-add=block><input id=addBlock placeholder="ads.example.com" aria-label="Domain to block" autocapitalize=off spellcheck=false><button class=blkbtn>Block</button></form><div class=chips id=ruleBlock></div>
 <div class=hint>Blocks the domain and its subdomains. Devices cache DNS answers — if a blocked site still loads, flush the device's DNS cache or wait for the record's TTL to expire.</div></div>
 <div class=card><h3>Whitelist</h3><form class=row data-add=allow><input id=addAllow placeholder="cdn.example.com" aria-label="Domain to allow" autocapitalize=off spellcheck=false><button class=allowbtn>Allow</button></form><div class=chips id=ruleAllow></div>

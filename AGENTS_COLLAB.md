@@ -312,6 +312,13 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     `test_build_blocklist.py`: 50/50. NOTE: device keeps its
     already-uploaded 1.7M list; `data/` only takes effect on next
     `pio run -e s3 -t uploadfs`.
+24. **Bloom filter moved out of diagnostics (2026-12-23)** — the bloom
+    meter/stats (`bloomV`/`bloomB`/`bloomDiag`) now live in their own
+    "Bloom filter" card in the Blocklist & rules grid, directly after the
+    Blocklist card (`src/dashboard_html.h`); removed the "Filtering"
+    section from Device Diagnostics. IDs unchanged so the existing JS
+    works untouched; `dash_check.js` regenerated (identical — no JS
+    edits). Both envs build.
 
 ## 5. Conventions & rules
 
