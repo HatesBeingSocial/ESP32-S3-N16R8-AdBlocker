@@ -501,6 +501,12 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     extra bold-only header weight so Flush DNS, Reboot, and Log Out use
     the dashboard's standard 500 button weight while retaining the same
     padding, height, and inherited font as all other UI buttons.
+45. **Wi-Fi scan workflow modal (2026-12-24)** — moved the scan/status,
+    network results, SSID/password form, and Connect/Cancel controls back
+    into an in-dashboard `#wfDlg` popup, matching the client rename dialog
+    behavior. The Network (`#settings`) page now contains only the
+    "Scan Wi-Fi" launch button. Opening the popup starts or refreshes the
+    async scan; Cancel, backdrop click, and Escape close it and stop polling.
 
 ## 5. Conventions & rules
 

@@ -124,10 +124,11 @@ legend{font-weight:600;padding:0 6px;letter-spacing:.01em}
 details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--ink);color:var(--page);border-radius:10px;padding:11px 17px;font-size:13.5px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;z-index:9}
 #toast.bad{background:var(--bad);color:#fff}
-#rnDlg{position:fixed;inset:0;background:rgba(10,12,18,.5);display:none;place-items:center;padding:16px;z-index:10}
-#rnDlg.open{display:grid}
+#rnDlg,#wfDlg{position:fixed;inset:0;background:rgba(10,12,18,.5);display:none;place-items:center;padding:16px;z-index:10}
+#rnDlg.open,#wfDlg.open{display:grid}
 #rnDlg .card{width:min(100%,380px)}
-#rnDlg .row{justify-content:flex-end;margin-bottom:0;margin-top:14px}
+#wfDlg .card{width:min(100%,520px)}
+#rnDlg .row,#wfDlg .row{justify-content:flex-end;margin-bottom:0;margin-top:14px}
 [data-auth=wait] .top,[data-auth=wait] main,[data-auth=wait] #login,[data-auth=out] .top,[data-auth=out] main,[data-auth=in] #login{display:none}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px}#loginForm{width:min(100%,360px);display:flex;flex-direction:column;gap:12px;padding:24px}
 #loginForm .fld{flex:none}#loginForm input{min-height:44px}#loginForm button{min-height:44px}#loginForm p{margin:0}.err{color:var(--bad-ink)}
@@ -240,11 +241,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class="row" style="grid-column:1/-1"><button class=primary>Save settings</button></div></form>
 <div class=card style="margin-top:14px"><h3>Join a Wi-Fi network</h3>
 <p class=hint style=margin-top:0>Scan for nearby networks and connect the device to one, like the setup portal. Scanning hops radio channels for about a second and doesn't interrupt DNS filtering; connecting saves the credentials and reboots the device.</p>
-<div class=row style=margin-top:0><button type=button id=wfDlgScan class=primary>Scan Wi-Fi</button><span class=hint id=wfDlgMsg style="align-self:center"></span></div>
-<div id=wfDlgNets class=tw style="margin-top:8px"></div>
-<form id=wfDlgForm class=row><label class=fld>Network (SSID)<input id=wfDlgSsid placeholder="Wi-Fi name" autocomplete=off></label>
-<label class=fld>Password<span class=pwwrap><input id=wfDlgPw type=password placeholder="Wi-Fi password" autocomplete=off><button type=button class=pweye aria-label="Show password" onclick="pwEye(this)"></button></span></label>
-<button class=primary style=align-self:flex-end>Connect</button></form></div>
+<div class=row style=margin-top:0><button type=button id=wfOpen class=primary>Scan Wi-Fi</button></div></div>
 <div class=card style="margin-top:14px"><h3>Network addressing</h3>
 <div class=row style="align-items:center;justify-content:space-between;margin-top:0">
  <div><b>DHCP server</b><div class=hint id=dhcpState style="margin:2px 0 0"></div></div>
@@ -304,6 +301,16 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <p class=hint>Shown in the client list. Leave empty to remove the name.</p>
 <div class=row><button type=button id=rnCancel class=ghost>Cancel</button><button type=submit class=primary>Rename</button></div>
 </form></div>
+<div id=wfDlg role=dialog aria-modal=true aria-labelledby=wfTitle><div class=card>
+<h3 id=wfTitle>Scan Wi-Fi</h3>
+<p class=hint style=margin-top:0>Scan for nearby networks and connect the device to one. Scanning hops radio channels for about a second and doesn't interrupt DNS filtering; connecting saves the credentials and reboots the device.</p>
+<div class=row style=margin-top:0><button type=button id=wfDlgScan class=primary>Scan</button><span class=hint id=wfDlgMsg style="align-self:center"></span></div>
+<div id=wfDlgNets class=tw style="margin-top:8px"></div>
+<form id=wfDlgForm class=row><label class=fld>Network (SSID)<input id=wfDlgSsid placeholder="Wi-Fi name" autocomplete=off></label>
+<label class=fld>Password<span class=pwwrap><input id=wfDlgPw type=password placeholder="Wi-Fi password" autocomplete=off><button type=button class=pweye aria-label="Show password" onclick="pwEye(this)"></button></span></label>
+<button class=primary style=align-self:flex-end>Connect</button></form>
+<div class=row style=margin-top:10px><button type=button id=wfDlgCancel class=ghost>Cancel</button></div>
+</div></div>
 <script>
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function toast(t,bad){const e=$('toast');e.textContent=t;e.className=bad?'bad':'';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
@@ -645,6 +652,12 @@ $('forget').onclick=()=>{if(confirm('Forget Wi-Fi and reboot into the setup acce
 // network to fill the SSID, then POST /setwifi which saves and reboots.
 let wfPoll=null,wfNets=[];
 const wfEye=document.querySelector('#wfDlgForm .pweye');if(wfEye)wfEye.innerHTML=EYE_OPEN;
+function openWifi(){ $('wfDlg').classList.add('open'); setTimeout(()=> $('wfDlgScan').focus(),30); wfScan(true)}
+function closeWifi(){ clearInterval(wfPoll); wfPoll=null; $('wfDlg').classList.remove('open')}
+$('wfOpen').onclick=openWifi;
+$('wfDlg').addEventListener('click',e=>{if(e.target.id==='wfDlg')closeWifi()});
+$('wfDlgCancel').onclick=closeWifi;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('wfDlg').classList.contains('open'))closeWifi()});
 function wfMsg(t){$('wfDlgMsg').textContent=t}
 async function wfScan(force){wfMsg('starting scan…');
  try{const r=await fetch('/wifiscan'+(force?'?rescan=1':''),{credentials:'same-origin'});const s=await r.json();

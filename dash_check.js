@@ -339,6 +339,12 @@ $('forget').onclick=()=>{if(confirm('Forget Wi-Fi and reboot into the setup acce
 // network to fill the SSID, then POST /setwifi which saves and reboots.
 let wfPoll=null,wfNets=[];
 const wfEye=document.querySelector('#wfDlgForm .pweye');if(wfEye)wfEye.innerHTML=EYE_OPEN;
+function openWifi(){ $('wfDlg').classList.add('open'); setTimeout(()=> $('wfDlgScan').focus(),30); wfScan(true)}
+function closeWifi(){ clearInterval(wfPoll); wfPoll=null; $('wfDlg').classList.remove('open')}
+$('wfOpen').onclick=openWifi;
+$('wfDlg').addEventListener('click',e=>{if(e.target.id==='wfDlg')closeWifi()});
+$('wfDlgCancel').onclick=closeWifi;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('wfDlg').classList.contains('open'))closeWifi()});
 function wfMsg(t){$('wfDlgMsg').textContent=t}
 async function wfScan(force){wfMsg('starting scan…');
  try{const r=await fetch('/wifiscan'+(force?'?rescan=1':''),{credentials:'same-origin'});const s=await r.json();
