@@ -319,6 +319,16 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     section from Device Diagnostics. IDs unchanged so the existing JS
     works untouched; `dash_check.js` regenerated (identical — no JS
     edits). Both envs build.
+25. **Statistics table pivoted per outcome (2026-12-23)** — `qsT` now has
+    Domain | Client | Hits columns only. `renderQStats()` explodes each
+    `/querystats` entry into one row per non-zero outcome (a domain with
+    allowed+failed hits appears twice), sorts rows by hit count desc
+    (domain asc tiebreak), and renders the Hits cell as a colored count
+    (`QC_CATS`: qc-g allowed / qc-b blocked / qc-w failed / qc-ac
+    rewritten) plus a muted outcome label. The All/Allowed/Blocked/
+    Failed/Rewritten seg filters now select row category directly;
+    `qsInfo` counts rows not domains. `dash_check.js` regenerated,
+    brace/paren balance verified, both envs build.
 
 ## 5. Conventions & rules
 

@@ -459,14 +459,17 @@ $('dlClear').onclick=()=>{if(confirm('Clear the DNS query log?'))api('/dnslogcle
 
 // ---- per-domain query statistics ----
 let qsData=null,qsFilter='all',qsTop=0;
+const QS_CATS={a:['qc-g','allowed'],b:['qc-b','blocked'],f:['qc-w','failed'],r:['qc-ac','rewritten']};
 function renderQStats(){const tb=$('qsT').tBodies[0];if(!tb||!qsData)return;
- const rows=(qsData.e||[]).slice().sort((a,b)=>(b.a+b.b+b.f+(b.w||0))-(a.a+a.b+a.f+(a.w||0)));
- const shown=rows.filter(e=>qsFilter==='all'||(qsFilter==='a'&&e.a>0)||(qsFilter==='b'&&e.b>0)||(qsFilter==='f'&&e.f>0)||(qsFilter==='r'&&(e.w||0)>0));
+ const rows=[];
+ for(const e of qsData.e||[])for(const k in QS_CATS){const n=k==='r'?(e.w||0):e[k];if(n>0)rows.push({e,k,n})}
+ rows.sort((x,y)=>y.n-x.n||String(x.e.d).localeCompare(String(y.e.d)));
+ const shown=rows.filter(r=>qsFilter==='all'||r.k===qsFilter);
  const topN=qsTop>0?Math.min(qsTop,qsData.cap||qsTop):shown.length,disp=shown.slice(0,topN);
- $('qsInfo').textContent='Top '+topN+': '+disp.length+' of '+shown.length+' domains'+(qsData.e.length?' ('+qsData.e.length+' tracked)':'');
- const td=(v,c)=>{const t=el('td',fmt(v),'n');if(c)t.classList.add(c);return t};
- tb.replaceChildren(...disp.map(e=>{const tr=el('tr'),tot=e.a+e.b+e.f+(e.w||0);
-  tr.append(el('td',e.d,'mono'),el('td',e.ip,'mono'),td(e.a,'qc-g'),td(e.b,'qc-b'),td(e.f,'qc-w'),td(e.w||0,'qc-ac'),el('td',fmt(tot),'n'));return tr}));
+ $('qsInfo').textContent='Top '+topN+': '+disp.length+' of '+shown.length+' rows'+(qsData.e.length?' ('+qsData.e.length+' tracked)':'');
+ tb.replaceChildren(...disp.map(r=>{const tr=el('tr'),[cls,lab]=QS_CATS[r.k],hits=el('td',undefined,'n');
+  hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
+  tr.append(el('td',r.e.d,'mono'),el('td',r.e.ip,'mono'),hits);return tr}));
  $('qsEmpty').textContent=shown.length?'':'No statistics yet'}
 async function loadQStats(){try{const r=await fetch('/querystats',{cache:'no-store'});if(r.ok){qsData=await r.json();
  const ti=$('qsTop');ti.max=qsData.cap;if(!ti.value)ti.value=qsData.cap;qsTop=+ti.value||qsData.cap;renderQStats()}}catch(e){}}
