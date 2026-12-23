@@ -361,9 +361,7 @@ function wfShow(s){wfNets=(s.networks||[]).filter(n=>n.ssid);$('wfDlgScan').text
   tr.style.cursor='pointer';tr.title='Use '+n.ssid;
   tr.onclick=()=>{$('wfDlgSsid').value=n.ssid;$('wfDlgPw').focus();wfMsg('selected: '+n.ssid)};
   tr.append(a,b,c,d);tb.append(tr)})}
-$('wfOpen').onclick=()=>{$('wfDlg').classList.add('open');wfScan(true)};
 $('wfDlgScan').onclick=()=>wfScan(true);
-$('wfDlgCancel').onclick=()=>{$('wfDlg').classList.remove('open')};
 $('wfDlgForm').onsubmit=async e=>{e.preventDefault();
  const ssid=$('wfDlgSsid').value.trim();if(!ssid)return toast('enter a network name',true);
  if(!confirm('Connect to "'+ssid+'"? The device saves the credentials and reboots.'))return;

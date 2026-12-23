@@ -236,7 +236,11 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class="row" style="grid-column:1/-1"><button class=primary>Save settings</button></div></form>
 <div class=card style="margin-top:14px"><h3>Join a Wi-Fi network</h3>
 <p class=hint style=margin-top:0>Scan for nearby networks and connect the device to one, like the setup portal. Scanning hops radio channels for about a second and doesn't interrupt DNS filtering; connecting saves the credentials and reboots the device.</p>
-<div class=row style=margin-top:0><button type=button id=wfOpen class=primary>Scan Wi-Fi</button></div></div>
+<div class=row style=margin-top:0><button type=button id=wfDlgScan class=primary>Scan Wi-Fi</button><span class=hint id=wfDlgMsg style="align-self:center"></span></div>
+<div id=wfDlgNets class=tw style="margin-top:8px"></div>
+<form id=wfDlgForm class=row><label class=fld>Network (SSID)<input id=wfDlgSsid placeholder="Wi-Fi name" autocomplete=off></label>
+<label class=fld>Password<span class=pwwrap><input id=wfDlgPw type=password placeholder="Wi-Fi password" autocomplete=off><button type=button class=pweye aria-label="Show password" onclick="pwEye(this)"></button></span></label>
+<button class=primary style=align-self:flex-end>Connect</button></form></div>
 <div class=card style="margin-top:14px"><h3>Network addressing</h3>
 <div class=row style="align-items:center;justify-content:space-between;margin-top:0">
  <div><b>DHCP server</b><div class=hint id=dhcpState style="margin:2px 0 0"></div></div>
@@ -296,16 +300,6 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <p class=hint>Shown in the client list. Leave empty to remove the name.</p>
 <div class=row><button type=button id=rnCancel class=ghost>Cancel</button><button type=submit class=primary>Rename</button></div>
 </form></div>
-<div id=wfDlg role=dialog aria-modal=true aria-labelledby=wfTitle><div class=card>
-<h3 id=wfTitle>Scan Wi-Fi</h3>
-<p class=hint style=margin-top:0>Scan for nearby networks and connect the device to one. Scanning hops radio channels for about a second and doesn't interrupt DNS filtering; connecting saves the credentials and reboots the device.</p>
-<div class=row style=margin-top:0><button type=button id=wfDlgScan class=primary>Scan</button><span class=hint id=wfDlgMsg style="align-self:center"></span></div>
-<div id=wfDlgNets class=tw style="margin-top:8px"></div>
-<form id=wfDlgForm class=row><label class=fld>Network (SSID)<input id=wfDlgSsid placeholder="Wi-Fi name" autocomplete=off></label>
-<label class=fld>Password<span class=pwwrap><input id=wfDlgPw type=password placeholder="Wi-Fi password" autocomplete=off><button type=button class=pweye aria-label="Show password" onclick="pwEye(this)"></button></span></label>
-<button class=primary style=align-self:flex-end>Connect</button></form>
-<div class=row style=margin-top:10px><button type=button id=wfDlgCancel class=ghost>Cancel</button></div>
-</div></div>
 <script>
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function toast(t,bad){const e=$('toast');e.textContent=t;e.className=bad?'bad':'';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
@@ -669,9 +663,7 @@ function wfShow(s){wfNets=(s.networks||[]).filter(n=>n.ssid);$('wfDlgScan').text
   tr.style.cursor='pointer';tr.title='Use '+n.ssid;
   tr.onclick=()=>{$('wfDlgSsid').value=n.ssid;$('wfDlgPw').focus();wfMsg('selected: '+n.ssid)};
   tr.append(a,b,c,d);tb.append(tr)})}
-$('wfOpen').onclick=()=>{$('wfDlg').classList.add('open');wfScan(true)};
 $('wfDlgScan').onclick=()=>wfScan(true);
-$('wfDlgCancel').onclick=()=>{$('wfDlg').classList.remove('open')};
 $('wfDlgForm').onsubmit=async e=>{e.preventDefault();
  const ssid=$('wfDlgSsid').value.trim();if(!ssid)return toast('enter a network name',true);
  if(!confirm('Connect to "'+ssid+'"? The device saves the credentials and reboots.'))return;

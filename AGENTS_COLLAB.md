@@ -483,6 +483,15 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     current dashboard structure (Network page, Device page additions),
     AGENTS.md added project overview section and verification conventions.
     docs/index.html corrected blocklist domain count to ~1.7M (was ~140k).
+42. **Scan Wi-Fi card moved inline into Network page (2026-12-24)** —
+    `#wfDlg` lacked modal overlay CSS so it rendered at the bottom of
+    every dashboard page. Removed the bottom `#wfDlg` block and moved its
+    scan button, status text, network results table, and SSID/password
+    connect form directly inside the "Join a Wi-Fi network" card on the
+    Network (`#settings`) page in `src/dashboard_html.h`. Removed dead
+    `#wfOpen` / `#wfDlgCancel` JS handlers (kept existing `wfDlg*` IDs and
+    `wfScan`/`wfShow` flow). `dash_check.js` regenerated, brace/paren
+    balance verified, both envs build.
 
 ## 5. Conventions & rules
 
