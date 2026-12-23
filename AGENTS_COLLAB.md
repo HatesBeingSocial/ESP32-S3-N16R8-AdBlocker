@@ -277,7 +277,7 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     WebServer parses uploads byte-at-a-time (`Parsing.cpp`,
     `HTTP_UPLOAD_BUFLEN`=1436) — uploads are slow by design; the feeds
     keep the device alive, they don't speed it up.
-20. **Boot-loop root cause (2026-12-23)** — commit 19's WDT "fix" itself
+22. **Boot-loop root cause (2026-12-23)** — commit 19's WDT "fix" itself
     caused a deterministic ~44 s reboot loop: `esp_task_wdt_add()` was
     called on loopTask directly, but the Arduino `loopTask` wrapper only
     feeds the watchdog when the core's `loopTaskWDTEnabled` flag is set —
@@ -291,6 +291,27 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     (`src/main.cpp` ~line 4463). Verified: 90 s+ serial soak, zero WDT
     events, dashboard 200. The 30 s timeout + per-chunk feeds from
     change 19 remain valid for genuine long stalls.
+23. **Default blocklist switched to the aggressive set (2026-12-23)** —
+    `tools/build_blocklist.py` `DEFAULT_SOURCES` is now StevenBlack
+    `fakenews-gambling-porn-social` hosts + Hagezi
+    `wildcard/ultimate-onlydomains.txt` + the three BaDomain misc lists
+    (the docstring's `domains/ultimate.txt` is dead — Hagezi
+    restructured; the modern successor is ~295k domains vs the old ~1.5M
+    mega-list, so fresh builds land well under the committed
+    `tools/blocklist.bin`'s 1.7M — add more `wildcard/*-onlydomains.txt`
+    sources to approach old coverage). Merged onto the PSRAM-bloom
+    rewrite: `DEFAULT_BLOOM_BITS` stays 0 (firmware builds the bloom from
+    flash at boot), and `LITTLEFS_OTA_LIMIT` corrected to ~95% of the
+    partition (~1x staging, live list dropped first — the remote's //2
+    "dual-copy" value was stale). `tools/blocklist.bin` (8.7 MB, 1.7M
+    domains, legacy 128 KB embedded bloom → ~80% FPR, still supported by
+    the loader) copied over `data/blocklist.bin` and `docs/blocklist.bin`;
+    `docs/blocklist.bin.sig` re-signed (VALID). Workflows need no changes —
+    they call the script bare and now emit the aggressive set.
+    `partitions.csv` comment updated for 1x staging (~11.5MB ceiling).
+    `test_build_blocklist.py`: 50/50. NOTE: device keeps its
+    already-uploaded 1.7M list; `data/` only takes effect on next
+    `pio run -e s3 -t uploadfs`.
 
 ## 5. Conventions & rules
 

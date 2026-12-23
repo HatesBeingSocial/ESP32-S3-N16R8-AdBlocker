@@ -10,7 +10,8 @@ portal handles first-boot Wi-Fi setup.
 ## Features
 
 **Blocking**
-- Signed domain blocklist (~140k domains by default: StevenBlack + Hagezi Light) stored as sorted
+- Signed domain blocklist (aggressive set: StevenBlack fakenews-gambling-porn-social + Hagezi
+  ultimate — ~1.7M domains in the committed build) stored as sorted
   40-bit hashes in flash, binary-searched, fronted by a Bloom filter in PSRAM so most queries never
   touch flash
 - Custom block/allow rules, per-client bans, persistent MAC/IP client aliases with friendly names

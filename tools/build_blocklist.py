@@ -22,11 +22,20 @@ target) directly from the flash hash table at boot/swap.
 
 Usage: build_blocklist.py [out.bin] [src ...]
   src = local file or URL. With none given, downloads DEFAULT_SOURCES
-  (HaGeZi lists defined in DEFAULT_SOURCES below).
+  (the aggressive set: StevenBlack fakenews-gambling-porn-social + Hagezi
+  ultimate + BaDomain extras — blocks ads/trackers/malware plus
+  gambling/piracy/NSFW/social-media domains).
 
   --bloom-bits N   embed a legacy v1 Bloom filter inside the .bin (default: 0 = PSRAM-only)
   --no-bloom       explicitly skip embedding a Bloom filter (default)
   --strict         fail (exit 1) if any source fails to download or read
+
+  NOTE: Hagezi's domains/ultimate.txt no longer exists;
+  wildcard/ultimate-onlydomains.txt is its successor but much smaller
+  (~295k vs ~1.5M), so fresh builds land well under the committed
+  tools/blocklist.bin's 1.7M domains. Add more wildcard/*-onlydomains.txt
+  sources (tif, gambling, nsfw, pro.plus, multi, social, native.*) to
+  approach the old coverage.
 """
 import sys, os, re, math, time, urllib.request, argparse
 
@@ -41,27 +50,19 @@ HEADER_SIZE = 20
 
 DEFAULT_BLOOM_BITS = 0                  # 0 = firmware builds PSRAM-only Bloom (up to 2 MB)
 LITTLEFS_TOTAL_BYTES = 0xBF0000         # 11.94 MB (from partitions.csv)
-LITTLEFS_OTA_LIMIT = LITTLEFS_TOTAL_BYTES // 2  # ~5.97 MB (dual-copy staging)
+LITTLEFS_OTA_LIMIT = int(LITTLEFS_TOTAL_BYTES * 0.95)  # ~1x staging: live list deleted before swap
 LABEL_RE = re.compile(r'^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$')
 IPV4_RE = re.compile(r'^\d{1,3}(?:\.\d{1,3}){3}$')
 USER_AGENT = 'ESP32-S3-AdBlocker/build_blocklist'
 
 DEFAULT_SOURCES = [
-    'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/pro-onlydomains.txt',
-    'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/popupads-onlydomains.txt',
-    'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/gambling-onlydomains.txt',
-    'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/tif-onlydomains.txt',
+    # StevenBlack "fakenews-gambling-porn-social" alternates hosts file
+    'https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-gambling-porn-social/hosts',
+    # Hagezi ultimate (successor of the retired domains/ultimate.txt mega-list)
+    'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/ultimate-onlydomains.txt',
     'https://raw.githubusercontent.com/mdp43140/BaDomain/main/misc/NoTikTok_hosts.txt',
     'https://raw.githubusercontent.com/mdp43140/BaDomain/main/misc/NoFreeFire_hosts.txt',
     'https://raw.githubusercontent.com/mdp43140/BaDomain/main/misc/NoGambling_hosts.txt',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-
-    
 ]
 
 def fnv64(b: bytes) -> int:
@@ -332,7 +333,8 @@ def main():
               f'({LITTLEFS_TOTAL_BYTES/1024/1024:.2f} MB)! Trim sources.', file=sys.stderr)
     elif blob_size > LITTLEFS_OTA_LIMIT:
         print(f'  !! NOTE: {blob_size/1024/1024:.2f} MB exceeds ~{LITTLEFS_OTA_LIMIT/1024/1024:.2f} MB '
-              f'remote/dashboard OTA limit (2x staging); flash via USB uploadfs or trim sources.',
+              f'remote/dashboard OTA limit (~1x staging, live list dropped first); '
+              f'flash via USB uploadfs or trim sources.',
               file=sys.stderr)
     if bloom_bits > 0 and args.target_fpr is not None and fpr > args.target_fpr:
         cap = max_domains_for_fpr(bloom_bits, args.target_fpr)

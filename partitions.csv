@@ -1,11 +1,11 @@
 # Dual-OTA layout for 16MB flash (ESP32-S3 N16R8): two 2MB app slots
 # (firmware OTA; the S3 build is ~1.1-1.4MB) + a ~11.9MB LittleFS for the blocklist.
 #
-# The blocklist swap stages the replacement next to the live file, so peak
-# use is ~2x: dashboard/remote blocklist OTA works for files up to ~5.9MB
-# (header + bloom bytes + 5 bytes/domain), e.g. ~1.0M domains with a 1MB
-# bloom. Anything bigger still fits a single copy (~11.9MB) but must be
-# flashed over USB (`pio run -e s3 -t uploadfs`). See README, "Bloom sizing".
+# The blocklist swap deletes the live file before staging the replacement,
+# so peak use is ~1x the file size: dashboard/remote blocklist OTA works for
+# files up to ~11.5MB (header + bloom bytes + 5 bytes/domain), e.g. ~2M
+# domains with a 2MB bloom. Anything bigger must be flashed over USB
+# (`pio run -e s3 -t uploadfs`). See README, "Bloom sizing".
 #
 # No single-app variant: with 16MB there is no reason to give up OTA rollback.
 # Name,     Type, SubType, Offset,   Size
