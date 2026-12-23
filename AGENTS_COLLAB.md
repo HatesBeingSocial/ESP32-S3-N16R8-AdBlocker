@@ -449,6 +449,14 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     border-radius, gaps increased to 6px — rules now stack vertically
     as pill-shaped rows instead of side-by-side pills. `dash_check.js`
     regenerated, balance verified, both envs build.
+37. **Clients page layout updates (2026-12-23)** — renamed clients
+    show name on top, IP on bottom when a name is set (previously IP
+    with name below). MAC address now uppercased via `.toUpperCase()`.
+    Rename and Ban buttons pushed to the right edge of the Actions cell
+    via `justify-content:flex-end;margin-left:auto`. Query-log client
+    dropdown and client column also updated to show name-first when
+    available, and MAC uppercased. Filter now matches client names too.
+    `dash_check.js` regenerated, balance verified, both envs build.
 
 ## 5. Conventions & rules
 

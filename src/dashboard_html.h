@@ -562,16 +562,18 @@ function render(s){const d=s.dns,bl=s.blocklist;
 // under the cursor, so a Ban click could land on another client (found on hardware).
 const ipNum=ip=>ip.split('.').reduce((n,o)=>n*256+(+o||0),0);
 function renderClients(){if(!last)return;const f=$('cFilter').value.trim().toLowerCase(),list=last.clients.slice().sort((a,b)=>ipNum(a.ip)-ipNum(b.ip));
- const max=Math.max(1,...list.map(c=>c.blocked+c.allowed)),shown=list.filter(c=>!f||c.ip.includes(f)||c.mac.includes(f));
+ const max=Math.max(1,...list.map(c=>c.blocked+c.allowed)),shown=list.filter(c=>!f||c.ip.includes(f)||c.mac.includes(f)||c.name.toLowerCase().includes(f));
  const tb=$('clientT').tBodies[0];tb.replaceChildren(...shown.map(c=>{const tr=el('tr'),b=el('button',c.banned?'Unban':'Ban',c.banned?'':'danger');b.onclick=()=>{if(c.banned||confirm('Ban '+c.ip+'? It gets no DNS answers until you unban it.'))api('/api/clients/ban',{ip:c.ip})};
-  const ip=el('td',undefined,'mono');ip.append(c.ip);if(c.banned){ip.append(' ',el('span','banned','tag'))}
-  if(c.name){const nm=el('div',c.name,'hint');nm.style.marginTop='2px';ip.append(nm)}
+  const ip=el('td',undefined,'mono');
+  if(c.name){ip.append(el('div',c.name,'hint'));ip.append(el('div',c.ip))}
+  else{ip.append(c.ip)}
+  if(c.banned){ip.append(' ',el('span','banned','tag'))}
   const sh=el('td'),bar=el('div',undefined,'mini'),tot=c.blocked+c.allowed;bar.style.width=Math.max(6,100*tot/max)+'%';bar.title=pct(c.blocked,tot)+'% blocked';
   for(const [n,v] of [[c.allowed,'--s-allowed'],[c.blocked,'--s-blocked']])if(n){const i=el('i');i.style.flexGrow=n;i.style.background='var('+v+')';bar.append(i)}sh.append(bar);
-  const ac=el('td');ac.style.cssText='display:flex;gap:6px;flex-wrap:wrap';const rn=el('button','Rename');
+  const ac=el('td');ac.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto';const rn=el('button','Rename');
   rn.setAttribute('aria-label','Rename client '+c.ip);
   rn.onclick=()=>openRename(c);
-  ac.append(rn,b);tr.append(ip,el('td',c.mac,'mono ink2'),el('td',fmt(c.allowed),'n'),el('td',fmt(c.blocked),'n'),sh,ac);return tr}));
+  ac.append(rn,b);tr.append(ip,el('td',c.mac.toUpperCase(),'mono ink2'),el('td',fmt(c.allowed),'n'),el('td',fmt(c.blocked),'n'),sh,ac);return tr}));
  if(!shown.length){const tr=el('tr'),td=el('td',list.length?'No client matches the filter':'No clients yet','hint');td.colSpan=6;tr.append(td);tb.append(tr)}}
 $('cFilter').oninput=renderClients;
 let rnClient=null;
@@ -699,9 +701,9 @@ function dlComboItems(v){v=(v||'').trim().toLowerCase();const out=[['','All clie
  return out.slice(0,12)}
 function renderDlCombo(v){dlClist.replaceChildren(...dlComboItems(v).map(([ip,c])=>{const d=el('div');
  if(!ip)d.append(el('span','All clients','cip'));
- else{d.append(el('div',ip,'cip'));
-  const meta=[];if(c.name)meta.push(c.name);if(c.mac)meta.push(c.mac);
-  if(meta.length)d.append(el('div',meta.join(' · '),'cmeta'))}
+ else{if(c.name){d.append(el('div',c.name,'cip'));d.append(el('div',ip,'cmeta'))}
+  else{d.append(el('div',ip,'cip'))}
+  if(c.mac)d.append(el('div',c.mac.toUpperCase(),'cmeta'))}
  d.onmousedown=e=>{e.preventDefault();$('dlClient').value=ip;dlClient=ip;dlClist.hidden=true;renderDnsLog()};return d}))}
 function openDlCombo(){dlClist.hidden=false;renderDlCombo('')}
 const dlCombo=$('dlCombo'),dlClist=$('dlComboList');
@@ -718,7 +720,8 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
  $('dlInfo').textContent=(dlData.e||[]).length+' of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused');
  tb.replaceChildren(...rows.map(e=>{const tr=el('tr'),tm=el('td',undefined,'mono'),ip=el('td',undefined,'mono'),dm=el('td',undefined,'mono'),qt=el('td',qtypeName(e.q),'mono'),rs=el('td'),ac=el('td');
   const[f1,f2]=fmtDlTime(e);tm.append(el('div',f1));if(f2)tm.append(el('div',f2,'ink2'));
-  ip.append(e.ip);const nm=dlClientName(e.ip);if(nm)ip.append(el('div',nm,'hint'));
+  const nm=dlClientName(e.ip);if(nm){ip.append(el('div',nm,'hint'));ip.append(el('div',e.ip))}
+  else{ip.append(e.ip)};
   dm.append(e.d);qt.title='qtype '+e.q;rs.append(el('span',e.r,'tag'),document.createTextNode(' '));
   rs.firstChild.style.color=e.r==='blocked'?'var(--bad-ink)':e.r==='failed'?'var(--warn-ink)':e.r==='rewritten'?'var(--accent)':'var(--good-ink)';
   ac.append(el('span',DL_REASON[e.w]||'','hint'));
