@@ -474,6 +474,11 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     any empty field falls back to its placeholder value, so users can
     change only what they need without re-entering everything.
     `dash_check.js` regenerated, balance verified, both envs build.
+40. **Header button fills and colors (2026-12-23)** — Flush DNS, Reboot,
+    and Log Out (renamed from "Log out") now have filled styles with colored
+    backgrounds instead of ghost: Flush DNS blue (`--accent`), Reboot
+    amber (`--warn`), Log Out red (`--bad`). Theme button remains ghost.
+    `dash_check.js` regenerated, balance verified, both envs build.
 
 ## 5. Conventions & rules
 
