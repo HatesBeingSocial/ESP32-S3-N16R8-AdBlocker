@@ -94,6 +94,7 @@ static const size_t MAX_SIG_SIZE = 256;
 static const int HASH_BYTES = 5;
 static const uint64_t HASH_MASK = (1ULL << (HASH_BYTES * 8)) - 1;
 static const int DNS_BUF_SIZE = 1232;       // RFC 6891 max UDP DNS payload
+static const int DNS_QSTORE = 300;          // max stored query prefix for SERVFAIL replies
 static const int MAX_PENDING = 32;          // concurrent outstanding upstream queries
 static const int MAX_CLIENTS = 96;
 static const int MAX_CUSTOM = 200;
@@ -1216,6 +1217,15 @@ static int buildBlocked(uint8_t* pkt, int qend, uint16_t qtype) {
   return qend;  // other qtypes: no answer (NXDOMAIN-ish)
 }
 
+// SERVFAIL: upstream unreachable / server too busy. Tells the client to
+// fail fast and retry (or try its next resolver) instead of waiting out
+// the full timeout in silence.
+static int buildServFail(uint8_t* pkt, int qend) {
+  pkt[2] = 0x81; pkt[3] = 0x82;  // QR+RD, RA + RCODE=2 (SERVFAIL)
+  pkt[6] = pkt[7] = pkt[8] = pkt[9] = pkt[10] = pkt[11] = 0;
+  return qend;
+}
+
 static int buildRewriteAnswer(uint8_t* pkt, int qend, uint16_t qtype, const char* qname,
                               uint32_t now) {
   int match = rewriteFind(qname, now);
@@ -1498,6 +1508,8 @@ struct Pending {
   uint32_t sentMs;
   uint16_t domLen;          // for deferred DNS-log entry (truncated domain)
   char dom[DNS_LOG_DOM];
+  uint8_t raw[DNS_QSTORE];  // original header+question, for SERVFAIL on timeout
+  uint16_t rawLen;
   bool statOK;              // count this query in the domain stats (deduped)
   bool active;
 };
@@ -1516,6 +1528,14 @@ static void expirePending() {
       if (pending[i].statOK)
         statOutcome(pending[i].dom, pending[i].domLen, pending[i].clientIP, DL_FAILED);
       dnsLogAdd(pending[i].clientIP, pending[i].dom, pending[i].domLen, pending[i].qtype, DL_FAILED, 5);
+      if (pending[i].rawLen) {  // answer SERVFAIL so the client retries fast
+        uint8_t rb[DNS_QSTORE];
+        memcpy(rb, pending[i].raw, pending[i].rawLen);
+        int rl = buildServFail(rb, pending[i].rawLen);
+        dnsServer.beginPacket(IPAddress(pending[i].clientIP), pending[i].clientPort);
+        dnsServer.write(rb, rl);
+        dnsServer.endPacket();
+      }
       pending[i].active = false;
       pendingCount--;
     }
@@ -1604,9 +1624,15 @@ static bool handleDns() {
     if (slot < 0) {  // pending table full - drop query
       if (statNew) statOutcome(domain, dl, (uint32_t)cip, DL_FAILED);
       dnsLogAdd((uint32_t)cip, dl ? domain : "", dl, qtype, DL_FAILED, 4);
+      int rl = buildServFail(dnsBuf, qend);  // tell client to retry, don't leave it hanging
+      dnsServer.beginPacket(cip, cport);
+      dnsServer.write(dnsBuf, rl);
+      dnsServer.endPacket();
       return true;
     }
     uint16_t origID = (dnsBuf[0] << 8) | dnsBuf[1];
+    pending[slot].rawLen = qend <= DNS_QSTORE ? (uint16_t)qend : 0;
+    if (pending[slot].rawLen) memcpy(pending[slot].raw, dnsBuf, pending[slot].rawLen);
     dnsBuf[0] = (slot >> 8) & 0xFF;
     dnsBuf[1] = slot & 0xFF;
     pending[slot].clientIP = (uint32_t)cip;
@@ -2593,6 +2619,7 @@ static void buildPsramBloomFromFlash(File& f) {
       }
     }
     seen += wantH;
+    esp_task_wdt_reset();
     if ((++chunks & 63U) == 0) yield();
   }
   bloomFilter = buf;
@@ -2643,7 +2670,14 @@ static void loadBloomFromBlocklist(File& f) {
   hashTableOffset = BL_HEADER_SIZE + bloomBytes;
   // New list -> reset runtime counters and refresh theory estimate.
   bloomChecks = 0; bloomMisses = 0; flashChecks = 0; cacheClear();
-  if (bloomBits > 0 && bloomK > 0) {
+  // Prefer a PSRAM bloom rebuilt from the flash hash table: it is sized
+  // for ~1% FPR regardless of list size. A small embedded bloom (e.g.
+  // 128 KB for 1.7M domains -> ~80% FPR) lets nearly every lookup fall
+  // through to a LittleFS binary search, which saturates the device
+  // under router-level DNS load. Embedded bloom remains the fallback
+  // when PSRAM is unavailable.
+  if (numHashes > 0) buildPsramBloomFromFlash(f);
+  if (!bloomFilter && bloomBits > 0 && bloomK > 0) {
     bloomFromH40 = false;
     bloomFprTheory = bloomTheoryFpr(numHashes, bloomBits, bloomK);
     bloomFilter = allocBloom(bloomBytes);
@@ -2670,9 +2704,6 @@ static void loadBloomFromBlocklist(File& f) {
     }
     // NOTE: hashTableOffset always skips the on-disk bloom bytes,
     // even when the RAM bloom is absent, so inFlash() stays aligned.
-  } else if (numHashes > 0) {
-    // No embedded bloom on LittleFS -> build PSRAM-only bloom from flash hashes.
-    buildPsramBloomFromFlash(f);
   }
 }
 

@@ -380,6 +380,25 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     answers — this flushes *device-side* lookup caches only; client DNS
     caches still need flushing on the clients themselves. Both envs
     build.
+31. **Router-level DNS collapse fix — PSRAM bloom + SERVFAIL (2026-12-23)**
+    — with the ESP32 as the network's only DNS, the network broke:
+    the 1.7M-domain list's embedded 128 KB bloom had ~80% FPR, so ~98%
+    of suffix lookups fell through to LittleFS binary searches
+    (~20+ flash reads each) -> query latency saturated the CPU -> the
+    32-slot `pending[]` table filled -> clients got *silence* on full
+    table and on upstream timeout, so block/custom/rewrite all looked
+    dead. Fixes:
+    - `loadBloomFromBlocklist()` now ALWAYS tries
+      `buildPsramBloomFromFlash()` when `numHashes > 0` (PSRAM bloom
+      sized ~1% FPR for any list size); embedded bloom is only the
+      fallback when PSRAM alloc fails. Verified on device: 2048 KB
+      PSRAM bloom, FPR 0.94% (was 128 KB / 80.7%).
+    - `Pending` gained `raw[DNS_QSTORE=300]`+`rawLen` storing the
+      query prefix; `expirePending()` and the `slot<0` path now answer
+      SERVFAIL (`buildServFail()`) instead of dropping silently.
+    - WDT feed added per chunk in the bloom build loop.
+    Both envs build; flashed and verified (google.com 252 ms upstream,
+    block 37 ms, rewrite 8 ms).
 
 ## 5. Conventions & rules
 
