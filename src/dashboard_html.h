@@ -178,7 +178,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <span class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">UTC<select id=tzOff aria-label="Time zone"></select></span>
 <div class=combo id=dlSug style="flex:0 1 200px"><input id=dlFilter type=search placeholder="Filter domain, IP or result" aria-label="Filter query log" autocomplete=off><div id=dlSugList class=combo-list hidden></div></div>
 <div class=combo id=dlCombo style="flex:0 1 160px"><input id=dlClient placeholder="All clients" aria-label="Filter by client" autocomplete=off><div id=dlComboList class=combo-list hidden></div></div>
-<select id=dlResult aria-label="Filter by result" style="flex:0 0 auto"><option value="">All results<option value=allowed>Allowed<option value=blocked>Blocked<option value=failed>Failed</select>
+<select id=dlResult aria-label="Filter by result" style="flex:0 0 auto"><option value="">All results<option value=allowed style="color:var(--good-ink)">Allowed<option value=blocked style="color:var(--bad-ink)">Blocked<option value=failed style="color:var(--warn-ink)">Failed<option value=rewritten style="color:var(--accent)">Rewritten</select>
 <input id=dlDate type=date aria-label="Filter by date" style="flex:0 0 auto">
 <span class=hint id=dlInfo style="align-self:center"></span></div>
 <div class=tw style="margin-top:10px"><table id=dlT><thead><tr><th>Date &amp;<br>Time</th><th>Client</th><th>Domain</th><th>Type</th><th>Result</th><th>Reason</th><th>Action</th></tr></thead><tbody></tbody></table></div>
@@ -716,7 +716,7 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
   const[f1,f2]=fmtDlTime(e);tm.append(el('div',f1));if(f2)tm.append(el('div',f2,'ink2'));
   ip.append(e.ip);const nm=dlClientName(e.ip);if(nm)ip.append(el('div',nm,'hint'));
   dm.append(e.d);qt.title='qtype '+e.q;rs.append(el('span',e.r,'tag'),document.createTextNode(' '));
-  rs.firstChild.style.color=e.r==='blocked'?'var(--bad-ink)':e.r==='failed'?'var(--warn-ink)':'var(--good-ink)';
+  rs.firstChild.style.color=e.r==='blocked'?'var(--bad-ink)':e.r==='failed'?'var(--warn-ink)':e.r==='rewritten'?'var(--accent)':'var(--good-ink)';
   ac.append(el('span',DL_REASON[e.w]||'','hint'));
   const ac2=el('td');ac2.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
   if(e.r==='blocked'||e.r==='failed'){const b=el('button','Allow','allowbtn');b.onclick=()=>api('/api/rules/add',{list:'allow',d:e.d});ac2.append(b)}

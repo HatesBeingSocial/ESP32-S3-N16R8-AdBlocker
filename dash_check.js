@@ -423,7 +423,7 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
   const[f1,f2]=fmtDlTime(e);tm.append(el('div',f1));if(f2)tm.append(el('div',f2,'ink2'));
   ip.append(e.ip);const nm=dlClientName(e.ip);if(nm)ip.append(el('div',nm,'hint'));
   dm.append(e.d);qt.title='qtype '+e.q;rs.append(el('span',e.r,'tag'),document.createTextNode(' '));
-  rs.firstChild.style.color=e.r==='blocked'?'var(--bad-ink)':e.r==='failed'?'var(--warn-ink)':'var(--good-ink)';
+  rs.firstChild.style.color=e.r==='blocked'?'var(--bad-ink)':e.r==='failed'?'var(--warn-ink)':e.r==='rewritten'?'var(--accent)':'var(--good-ink)';
   ac.append(el('span',DL_REASON[e.w]||'','hint'));
   const ac2=el('td');ac2.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
   if(e.r==='blocked'||e.r==='failed'){const b=el('button','Allow','allowbtn');b.onclick=()=>api('/api/rules/add',{list:'allow',d:e.d});ac2.append(b)}

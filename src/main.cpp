@@ -2330,7 +2330,8 @@ static void handleStats() {
 // ---- DNS query log API ----
 // GET /dnslog -> {"on":bool,"cap":N,"tz":min,"e":[{t,ts,ip,d,q,r,w}]} newest first.
 // Ring buffer lives in RAM only; entries are small fixed-size records.
-static const char* dnsLogResultStr(uint8_t r) {
+static const char* dnsLogResultStr(uint8_t r, uint8_t reason) {
+  if (reason == 6) return "rewritten";  // rewrites log as DL_ALLOWED + reason 6
   return r == DL_BLOCKED ? "blocked" : r == DL_FAILED ? "failed" : "allowed";
 }
 static void handleDnsLog() {
@@ -2349,7 +2350,7 @@ static void handleDnsLog() {
     j += "{\"t\":" + String(e.ms / 1000) + ",\"ts\":" + String(e.ts) +
          ",\"ip\":\"" + ip.toString() + "\",\"d\":\"" + jesc(e.dom) +
          "\",\"q\":" + String(e.qtype) +
-         ",\"r\":\"" + dnsLogResultStr(e.result) + "\",\"w\":" + String(e.reason) + "}";
+         ",\"r\":\"" + dnsLogResultStr(e.result, e.reason) + "\",\"w\":" + String(e.reason) + "}";
   }
   j += "]}";
   web.send(200, "application/json", j);

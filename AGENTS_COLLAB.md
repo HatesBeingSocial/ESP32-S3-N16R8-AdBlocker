@@ -359,6 +359,15 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     - Header: uptime pill `#pUpT` (`s.uptime` = "Xd Yh Zm") and a Reboot
       ghost button (`/api/reboot`, confirm() first).
     `dash_check.js` regenerated, balance verified, both envs build.
+29. **Query Log "Rewritten" result (2026-12-23)** — rewrites were logged
+    as `DL_ALLOWED` + reason 6, so `/dnslog` reported them as "allowed".
+    `dnsLogResultStr(r, reason)` now returns `"rewritten"` when
+    `reason == 6`; the `#dlResult` dropdown gained a Rewritten option and
+    all options carry colored fonts (allowed=good-ink, blocked=bad-ink,
+    failed=warn-ink, rewritten=accent). Row tag uses `--accent` for
+    rewritten; rewritten rows get no Allow/Block quick-action (rewrites
+    override both). `dash_check.js` regenerated, balance verified, both
+    envs build.
 
 ## 5. Conventions & rules
 
