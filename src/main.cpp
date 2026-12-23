@@ -2927,6 +2927,7 @@ static bool upWriteErr = false;  // LittleFS write failed mid-upload (FS full)
 static File upFile;
 static bool upIsSig = false;
 static void handleUploadDone() {
+  esp_task_wdt_reset();  // commit scan below is long - keep the watchdog fed
   bool doCommit = upGotBin;
   upGotBin = false;  // consumed - a later request without a .bin must not commit
   if (upWriteErr) {
@@ -2952,6 +2953,10 @@ static void handleUploadDone() {
            upOk ? ("ok: " + swapStatus) : ("rejected: " + swapStatus));
 }
 static void handleUpload() {
+  // Called once per ~1436-byte chunk inside WebServer's synchronous parse -
+  // feeding the watchdog here is the ONLY thing keeping loop() alive during
+  // a multi-minute upload (delay() in the parser does not feed it).
+  esp_task_wdt_reset();
   HTTPUpload& u = web.upload();
   // Auth is checked on every stage (headers persist for the whole request),
   // but a response is only sent on START - answering mid-stream corrupts uploads.
@@ -3251,7 +3256,32 @@ static bool fetchBlocklist(String url) {
     beginBlocklistSwap();
     File f = LittleFS.open("/blocklist.new", "w");
     if (!f) { http.end(); updateStatus = "fs open failed"; return false; }
-    int written = http.writeToStream(&f);
+    // Stream the body ourselves when the length is known (identity encoding -
+    // what GitHub Pages / release assets serve): http.writeToStream() would
+    // hold loop() for the whole multi-MB download with no watchdog feed and
+    // get the device rebooted mid-fetch. Chunked/unknown-length bodies fall
+    // back to writeToStream (rare for static file hosts).
+    int written;
+    if (http.getSize() > 0) {
+      written = 0;
+      WiFiClient& rs = http.getStream();
+      int remaining = http.getSize();
+      static uint8_t wb[2048];
+      while (remaining > 0 && http.connected() && rs.connected()) {
+        size_t avail = rs.available();
+        if (!avail) { esp_task_wdt_reset(); delay(1); continue; }
+        int want = avail > sizeof(wb) ? (int)sizeof(wb) : (int)avail;
+        if (want > remaining) want = remaining;
+        int n = rs.read(wb, want);
+        if (n <= 0) break;
+        if (f.write(wb, n) != (size_t)n) { written = -1; break; }
+        written += n; remaining -= n;
+        esp_task_wdt_reset();
+      }
+      if (remaining > 0) written = -1;
+    } else {
+      written = http.writeToStream(&f);
+    }
     f.close();
     // Best-effort companion signature. The .sig lives next to the ORIGINAL
     // URL (e.g. .../releases/latest/download/blocklist.bin.sig, which itself
@@ -3343,6 +3373,7 @@ static void handleFwUpdateDone() {
   if (ok) { delay(300); ESP.restart(); }
 }
 static void handleFwUpload() {
+  esp_task_wdt_reset();  // per-chunk feed - same starvation issue as blocklist upload
   HTTPUpload& u = web.upload();
   // Upload endpoints previously had NO CSRF check (Basic Auth alone does not
   // stop CSRF: the browser attaches cached credentials to a cross-origin form

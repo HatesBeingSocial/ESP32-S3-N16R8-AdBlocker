@@ -264,6 +264,19 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     domains are `in PSRAM` (now `on LittleFS (PSRAM bloom)`), Blocklist meter
     shows `X of Y LittleFS`, and Bloom meter shows `X of Y PSRAM`/`SRAM`.
     Regenerated `dash_check.js` and verified both `s3` and `s3-usb` builds.
+21. **Upload reboot root cause #2 (2026-12-23)** — the 30 s WDT relaxation
+    was NOT enough: Arduino's `loopTask` feeds the watchdog once per
+    `loop()` iteration, and `web.handleClient()` parses an entire upload
+    synchronously — the parser's `delay(2)` busy-wait does NOT feed it, so
+    any upload lasting >30 s starved the WDT and rebooted (8.7 MB parses
+    byte-at-a-time = minutes). Fixes: `esp_task_wdt_reset()` at the top of
+    `handleUpload()` (fires per ~1436-byte chunk) and `handleFwUpload()`;
+    `fetchBlocklist()` now streams identity-encoded bodies itself via
+    `http.getStream()` with per-chunk feeds (chunked/unknown-length still
+    uses `writeToStream` — rare for static hosts). NOTE: this core's
+    WebServer parses uploads byte-at-a-time (`Parsing.cpp`,
+    `HTTP_UPLOAD_BUFLEN`=1436) — uploads are slow by design; the feeds
+    keep the device alive, they don't speed it up.
 
 ## 5. Conventions & rules
 
