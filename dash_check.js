@@ -36,6 +36,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.queryS
   if(r.ok){f.pass.value='';await load()}
   else{err.textContent=r.status===429?'Too many failed attempts. Try again in '+(r.headers.get('Retry-After')||'a few')+' s.':(await r.text()||'Login failed.');err.hidden=false;f.pass.select()}}
  catch(x){err.textContent='Can\'t reach the device.';err.hidden=false}finally{b.disabled=false}};
+$('reboot').onclick=()=>{if(confirm('Reboot the device now? The dashboard will disconnect for a few seconds.'))api('/api/reboot')};
 $('logout').onclick=async()=>{try{await post('/api/logout')}catch(e){}apiUser='';apiPass='';apiToken='';try{sessionStorage.removeItem('ab.hist')}catch(e){}location.reload()};
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
 function sv(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e}
@@ -180,6 +181,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
  setPill('pUp',(s.upstreams[0]&&s.upstreams[0].name)||'DNS',String(s.ip||'')!=='0.0.0.0'?'good':'bad');
  setPill('pDate',s.now);
  setPill('pTime',s.timeSynced?s.nowT:'clock not synced',s.timeSynced?'good':'warn');
+ setPill('pUpT',s.uptime,'info');
  // Hero + blocking control
  $('heroPct').textContent=pct(d.blocked,d.queries)+'%';
  $('heroSub').textContent=fmt(d.blocked)+' of '+fmt(d.queries)+' queries blocked since boot ('+s.uptime+')';
@@ -188,11 +190,11 @@ function render(s){const d=s.dns,bl=s.blocklist;
  // Tiles
  const r=rates();chartPts=r;const qr=r.slice(-24).map(p=>p.a+p.b),br=r.slice(-24).map(p=>p.b);
  const lastRate=r.length?Math.round(r[r.length-1].a+r[r.length-1].b):null;
- const rw=s.rewrites,rwLive=rw.items.filter(x=>!x.wait),rwNext=rwLive.length?Math.min(...rwLive.map(x=>x.s)):0;
+ const rw=s.rewrites,rwLive=rw.items.filter(x=>!x.wait),rwExp=rwLive.filter(x=>!x.forever),rwNext=rwExp.length?Math.min(...rwExp.map(x=>x.s)):0;
  $('tiles').replaceChildren(
   tile('Queries',compact(d.queries),lastRate===null?'since boot':lastRate+' per min now',qr,'var(--s-allowed)'),
   tile('Blocked',compact(d.blocked),pct(d.blocked,d.queries)+'% of queries',br,'var(--s-blocked)'),
-  tile('Rewrites',fmt(rw.items.length),fmt(d.rewritten)+' answered since boot'+(rwLive.length?' · next expiry '+left(rwNext):' · none active')+(rw.items.length>rwLive.length?' · '+(rw.items.length-rwLive.length)+' pending clock':'')),
+  tile('Rewrites',fmt(rw.items.length),fmt(d.rewritten)+' answered since boot'+(rwExp.length?' · next expiry '+left(rwNext):rwLive.length?' · none expire':' · none active')+(rw.items.length>rwLive.length?' · '+(rw.items.length-rwLive.length)+' pending clock':'')),
   tile('Blocklist',compact(bl.entries),'domains on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')),
   tile('Clients',fmt(s.clients.length),s.clients.filter(c=>c.banned).length+' banned'));
  // Chart legend + chart
@@ -290,7 +292,7 @@ function renderRewrites(s){const rw=s.rewrites||{items:[],max:64},tb=$('rwT').tB
  tb.replaceChildren(...rw.items.map(r=>{const tr=el('tr'),dm=el('td',undefined,'mono'),an=el('td',undefined,'mono'),ac=el('td'),b=el('button','Remove','ghost');
   dm.append(r.d);if(r.d.startsWith('*.'))dm.append(' ',el('span','subdomains','tag'));
   an.append(r.t,' ',el('span',KIND[r.k]||r.k,'tag'));
-  const ends=r.wait?'waiting for the clock':'in '+left(r.s);
+  const ends=r.wait?'waiting for the clock':r.forever?'indefinite':'in '+left(r.s);
   b.setAttribute('aria-label','Remove rewrite '+r.d+' to '+r.t);
   b.onclick=()=>api('/api/rewrites/remove',{d:r.d,t:r.t});
   ac.append(b);tr.append(dm,an,el('td',ends,r.wait?'hint':undefined),ac);return tr}));
@@ -415,6 +417,7 @@ document.addEventListener('click',e=>{if(dlCombo&&!dlCombo.contains(e.target))dl
 function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
  if(!dlData){tb.replaceChildren();$('dlInfo').textContent='';$('dlEmpty').textContent='';return}
  const f=dlFilter.toLowerCase(),rows=(dlData.e||[]).filter(e=>(!f||(e.d+' '+e.ip+' '+e.r).toLowerCase().includes(f))&&(!dlResult||e.r===dlResult)&&(!dlDate||dlDateOf(e)===dlDate)&&dlClientMatch(e));
+ $('dlFilter').classList.toggle('factive',!!dlFilter.trim());$('dlClient').classList.toggle('factive',!!dlClient.trim());$('dlDate').classList.toggle('factive',!!dlDate);
  $('dlPause').textContent=dlData.on?'Pause':'Resume';
  $('dlInfo').textContent=(dlData.e||[]).length+' of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused');
  tb.replaceChildren(...rows.map(e=>{const tr=el('tr'),tm=el('td',undefined,'mono'),ip=el('td',undefined,'mono'),dm=el('td',undefined,'mono'),qt=el('td',qtypeName(e.q),'mono'),rs=el('td'),ac=el('td');
@@ -451,7 +454,8 @@ $('dlFilter').addEventListener('input',e=>{dlFilter=e.target.value;renderDnsLog(
 $('dlFilter').addEventListener('blur',()=>setTimeout(()=>dlSugClist.hidden=true,150));
 $('dlFilter').addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')dlSugClist.hidden=true});
 document.addEventListener('click',e=>{if(dlSug&&!dlSug.contains(e.target))dlSugClist.hidden=true});
-$('dlResult').onchange=e=>{dlResult=e.target.value;renderDnsLog()};
+document.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=()=>{dlResult=b.dataset.dlr==='all'?'':b.dataset.dlr;
+ document.querySelectorAll('[data-dlr]').forEach(x=>x.classList.toggle('on',x===b));renderDnsLog()});
 $('dlDate').onchange=e=>{dlDate=e.target.value;renderDnsLog()};
 $('dlPause').onclick=async()=>{await api('/dnslogpause');loadDnsLog()};
 $('dlClear').onclick=()=>{if(confirm('Clear the DNS query log?'))api('/dnslogclear').then(ok=>{if(ok)loadDnsLog()})};

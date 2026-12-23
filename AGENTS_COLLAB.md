@@ -343,6 +343,21 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     the neighboring cards. JS no longer touches `bloomB`; `bloomV` text
     unchanged. `dash_check.js` regenerated, balance verified, both
     envs build.
+28. **Indefinite rewrites + query-log filter buttons + header reboot/
+    uptime (2026-12-23)** —
+    - Rewrites: `expiresUnix == 0` is the never-expires sentinel.
+      `rewriteAdd` accepts `m=0` (skips the SNTP gate — no wall-clock
+      needed); `rewriteEntryActive`/`rewriteSave`/`rewriteMaintain`/
+      `rewriteLoad`/backup import all guard on `expiresUnix`. Stats JSON
+      emits `"forever":true`; UI shows "indefinite", excludes forever
+      entries from "next expiry", dropdown gained `Indefinite`.
+    - Query Log: result `<select>` replaced by `.seg` buttons
+      (`data-dlr`, `.on` accent when pressed, same as Statistics);
+      `dlFilter`/`dlClient`/`dlDate` get `.factive` accent outline while
+      they hold a value.
+    - Header: uptime pill `#pUpT` (`s.uptime` = "Xd Yh Zm") and a Reboot
+      ghost button (`/api/reboot`, confirm() first).
+    `dash_check.js` regenerated, balance verified, both envs build.
 
 ## 5. Conventions & rules
 

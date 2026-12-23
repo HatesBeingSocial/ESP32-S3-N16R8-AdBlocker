@@ -66,6 +66,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 button.danger{color:var(--bad-ink)}button.warn{color:var(--warn-ink)}button.blkbtn{background:var(--raised);border-color:var(--bad);color:var(--bad-ink)}button.allowbtn{background:var(--raised);border-color:var(--good);color:var(--good-ink)}button.ghost{background:none;border-color:transparent;color:var(--accent);padding:4px 6px;min-height:0}
 button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 input,select{background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:7px 10px;min-height:34px;min-width:0}
+.factive{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent)}
 input[type=checkbox]{min-height:0;width:16px;height:16px;accent-color:var(--accent)}input[type=file]{border-style:dashed;max-width:100%}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.row>input:not([type=checkbox]){flex:1 1 160px}
 .hint{color:var(--muted);font-size:12.5px;line-height:1.5}.ink2{color:var(--ink2)}
@@ -124,7 +125,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 .pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;min-height:0;padding:6px;margin:0;background:none;border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center}
 .pweye:hover{color:var(--ink);background:none}
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
-@media (max-width:700px){#theme,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
+@media (max-width:700px){#theme,#reboot,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
 @media (prefers-reduced-motion:no-preference){.meter i,.stack>i{transition:flex-grow .4s,width .4s}}
 </style></head><body data-auth=wait>
 <div id=login><form id=loginForm class=card>
@@ -138,8 +139,8 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 </form></div>
 <header class=top><div class=bar>
 <div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
-<div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span></div>
-<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=logout>Log out</button></div>
+<div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span><span id=pUpT class=pill title="Uptime"><span>…</span></span></div>
+<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=reboot class=ghost>Reboot</button><button id=logout>Log out</button></div>
 <nav class=tabs aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Settings</a><a href=#device>Device</a></nav></header>
 <main>
 <div id=offline class="banner bad" hidden><p><b>Can't reach the device.</b> Retrying every few seconds; the page keeps the last values.</p></div>
@@ -177,7 +178,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <span class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">UTC<select id=tzOff aria-label="Time zone"></select></span>
 <div class=combo id=dlSug style="flex:0 1 200px"><input id=dlFilter type=search placeholder="Filter domain, IP or result" aria-label="Filter query log" autocomplete=off><div id=dlSugList class=combo-list hidden></div></div>
 <div class=combo id=dlCombo style="flex:0 1 160px"><input id=dlClient placeholder="All clients" aria-label="Filter by client" autocomplete=off><div id=dlComboList class=combo-list hidden></div></div>
-<select id=dlResult aria-label="Filter by result" style="flex:0 0 auto"><option value="">All results<option value=allowed>Allowed<option value=blocked>Blocked<option value=failed>Failed</select>
+<div class=seg role=group aria-label="Filter by result"><button data-dlr=all class=on>All</button><button data-dlr=allowed>Allowed</button><button data-dlr=blocked>Blocked</button><button data-dlr=failed>Failed</button></div>
 <input id=dlDate type=date aria-label="Filter by date" style="flex:0 0 auto">
 <span class=hint id=dlInfo style="align-self:center"></span></div>
 <div class=tw style="margin-top:10px"><table id=dlT><thead><tr><th>Date &amp;<br>Time</th><th>Client</th><th>Domain</th><th>Type</th><th>Result</th><th>Reason</th><th>Action</th></tr></thead><tbody></tbody></table></div>
@@ -208,7 +209,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <p class="hint" style=margin-top:0>Answer a name with your own IPv4 or IPv6 address, or make it an alias of another domain. Rewrites override block and allow rules; banned clients remain blocked. They survive reboot and expire automatically.</p>
 <form id=rwForm class=row><label class=fld>Domain<input name=d placeholder="nas.home or *.example.com" autocapitalize=off autocomplete=off spellcheck=false required maxlength=255></label>
 <label class=fld>Answer with<input name=t placeholder="IP address or domain name" autocapitalize=off autocomplete=off spellcheck=false required maxlength=253></label>
-<label class=fld style="flex:0 1 130px">For<select name=m><option value=15>15 minutes<option value=30>30 minutes<option value=60 selected>1 hour<option value=120>2 hours<option value=240>4 hours<option value=480>8 hours<option value=720>12 hours<option value=1440>24 hours</select></label>
+<label class=fld style="flex:0 1 130px">For<select name=m><option value=15>15 minutes<option value=30>30 minutes<option value=60 selected>1 hour<option value=120>2 hours<option value=240>4 hours<option value=480>8 hours<option value=720>12 hours<option value=1440>24 hours<option value=0>Indefinite</select></label>
 <button class=primary style=align-self:flex-end>Add rewrite</button></form>
 <div class=tw><table id=rwT><thead><tr><th>Domain</th><th>Answer</th><th>Ends</th><th></th></tr></thead><tbody></tbody></table></div>
 <div class=hint id=rwCount></div>
@@ -216,7 +217,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <li><code>*.example.com</code> matches subdomains, not <code>example.com</code>. Exact names take precedence; the most specific wildcard wins.</li>
 <li>Address rewrites answer A or AAAA queries locally; a missing address family returns an empty answer. A domain target returns a CNAME, which clients then resolve normally.</li>
 <li>A name can have both IPv4 and IPv6 rewrites, but cannot mix an address with a CNAME. Adding the same kind again replaces its target and expiry.</li>
-<li>Answers use a TTL of at most 30 seconds. New rewrites require the device clock to be synchronized so expiry survives reboot correctly.</li>
+<li>Answers use a TTL of at most 30 seconds. Timed rewrites require the device clock to be synchronized so expiry survives reboot correctly; <b>Indefinite</b> rewrites never expire.</li>
 <li>Clients cache DNS answers — flush the device's DNS cache or wait for the TTL if a rewrite does not take effect immediately.</li></ul></details>
 </div></section>
 
@@ -328,6 +329,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.queryS
   if(r.ok){f.pass.value='';await load()}
   else{err.textContent=r.status===429?'Too many failed attempts. Try again in '+(r.headers.get('Retry-After')||'a few')+' s.':(await r.text()||'Login failed.');err.hidden=false;f.pass.select()}}
  catch(x){err.textContent='Can\'t reach the device.';err.hidden=false}finally{b.disabled=false}};
+$('reboot').onclick=()=>{if(confirm('Reboot the device now? The dashboard will disconnect for a few seconds.'))api('/api/reboot')};
 $('logout').onclick=async()=>{try{await post('/api/logout')}catch(e){}apiUser='';apiPass='';apiToken='';try{sessionStorage.removeItem('ab.hist')}catch(e){}location.reload()};
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
 function sv(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e}
@@ -472,6 +474,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
  setPill('pUp',(s.upstreams[0]&&s.upstreams[0].name)||'DNS',String(s.ip||'')!=='0.0.0.0'?'good':'bad');
  setPill('pDate',s.now);
  setPill('pTime',s.timeSynced?s.nowT:'clock not synced',s.timeSynced?'good':'warn');
+ setPill('pUpT',s.uptime,'info');
  // Hero + blocking control
  $('heroPct').textContent=pct(d.blocked,d.queries)+'%';
  $('heroSub').textContent=fmt(d.blocked)+' of '+fmt(d.queries)+' queries blocked since boot ('+s.uptime+')';
@@ -480,11 +483,11 @@ function render(s){const d=s.dns,bl=s.blocklist;
  // Tiles
  const r=rates();chartPts=r;const qr=r.slice(-24).map(p=>p.a+p.b),br=r.slice(-24).map(p=>p.b);
  const lastRate=r.length?Math.round(r[r.length-1].a+r[r.length-1].b):null;
- const rw=s.rewrites,rwLive=rw.items.filter(x=>!x.wait),rwNext=rwLive.length?Math.min(...rwLive.map(x=>x.s)):0;
+ const rw=s.rewrites,rwLive=rw.items.filter(x=>!x.wait),rwExp=rwLive.filter(x=>!x.forever),rwNext=rwExp.length?Math.min(...rwExp.map(x=>x.s)):0;
  $('tiles').replaceChildren(
   tile('Queries',compact(d.queries),lastRate===null?'since boot':lastRate+' per min now',qr,'var(--s-allowed)'),
   tile('Blocked',compact(d.blocked),pct(d.blocked,d.queries)+'% of queries',br,'var(--s-blocked)'),
-  tile('Rewrites',fmt(rw.items.length),fmt(d.rewritten)+' answered since boot'+(rwLive.length?' · next expiry '+left(rwNext):' · none active')+(rw.items.length>rwLive.length?' · '+(rw.items.length-rwLive.length)+' pending clock':'')),
+  tile('Rewrites',fmt(rw.items.length),fmt(d.rewritten)+' answered since boot'+(rwExp.length?' · next expiry '+left(rwNext):rwLive.length?' · none expire':' · none active')+(rw.items.length>rwLive.length?' · '+(rw.items.length-rwLive.length)+' pending clock':'')),
   tile('Blocklist',compact(bl.entries),'domains on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')),
   tile('Clients',fmt(s.clients.length),s.clients.filter(c=>c.banned).length+' banned'));
  // Chart legend + chart
@@ -582,7 +585,7 @@ function renderRewrites(s){const rw=s.rewrites||{items:[],max:64},tb=$('rwT').tB
  tb.replaceChildren(...rw.items.map(r=>{const tr=el('tr'),dm=el('td',undefined,'mono'),an=el('td',undefined,'mono'),ac=el('td'),b=el('button','Remove','ghost');
   dm.append(r.d);if(r.d.startsWith('*.'))dm.append(' ',el('span','subdomains','tag'));
   an.append(r.t,' ',el('span',KIND[r.k]||r.k,'tag'));
-  const ends=r.wait?'waiting for the clock':'in '+left(r.s);
+  const ends=r.wait?'waiting for the clock':r.forever?'indefinite':'in '+left(r.s);
   b.setAttribute('aria-label','Remove rewrite '+r.d+' to '+r.t);
   b.onclick=()=>api('/api/rewrites/remove',{d:r.d,t:r.t});
   ac.append(b);tr.append(dm,an,el('td',ends,r.wait?'hint':undefined),ac);return tr}));
@@ -707,6 +710,7 @@ document.addEventListener('click',e=>{if(dlCombo&&!dlCombo.contains(e.target))dl
 function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
  if(!dlData){tb.replaceChildren();$('dlInfo').textContent='';$('dlEmpty').textContent='';return}
  const f=dlFilter.toLowerCase(),rows=(dlData.e||[]).filter(e=>(!f||(e.d+' '+e.ip+' '+e.r).toLowerCase().includes(f))&&(!dlResult||e.r===dlResult)&&(!dlDate||dlDateOf(e)===dlDate)&&dlClientMatch(e));
+ $('dlFilter').classList.toggle('factive',!!dlFilter.trim());$('dlClient').classList.toggle('factive',!!dlClient.trim());$('dlDate').classList.toggle('factive',!!dlDate);
  $('dlPause').textContent=dlData.on?'Pause':'Resume';
  $('dlInfo').textContent=(dlData.e||[]).length+' of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused');
  tb.replaceChildren(...rows.map(e=>{const tr=el('tr'),tm=el('td',undefined,'mono'),ip=el('td',undefined,'mono'),dm=el('td',undefined,'mono'),qt=el('td',qtypeName(e.q),'mono'),rs=el('td'),ac=el('td');
@@ -743,7 +747,8 @@ $('dlFilter').addEventListener('input',e=>{dlFilter=e.target.value;renderDnsLog(
 $('dlFilter').addEventListener('blur',()=>setTimeout(()=>dlSugClist.hidden=true,150));
 $('dlFilter').addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')dlSugClist.hidden=true});
 document.addEventListener('click',e=>{if(dlSug&&!dlSug.contains(e.target))dlSugClist.hidden=true});
-$('dlResult').onchange=e=>{dlResult=e.target.value;renderDnsLog()};
+document.querySelectorAll('[data-dlr]').forEach(b=>b.onclick=()=>{dlResult=b.dataset.dlr==='all'?'':b.dataset.dlr;
+ document.querySelectorAll('[data-dlr]').forEach(x=>x.classList.toggle('on',x===b));renderDnsLog()});
 $('dlDate').onchange=e=>{dlDate=e.target.value;renderDnsLog()};
 $('dlPause').onclick=async()=>{await api('/dnslogpause');loadDnsLog()};
 $('dlClear').onclick=()=>{if(confirm('Clear the DNS query log?'))api('/dnslogclear').then(ok=>{if(ok)loadDnsLog()})};

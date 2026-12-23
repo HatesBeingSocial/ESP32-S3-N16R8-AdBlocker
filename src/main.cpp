@@ -999,7 +999,7 @@ static bool rewriteKeyEqual(const RewriteEntry& e, const char* domain, bool wild
   return e.wildcard == wildcard && strcmp(e.domain, domain) == 0;
 }
 static bool rewriteEntryActive(const RewriteEntry& e, uint32_t now) {
-  return !e.pending && (int32_t)(now - e.expiresMs) < 0;
+  return !e.pending && (e.expiresUnix == 0 || (int32_t)(now - e.expiresMs) < 0);
 }
 static bool rewriteDomainMatches(const RewriteEntry& e, const char* qname) {
   if (!e.wildcard) return strcmp(e.domain, qname) == 0;
@@ -1018,6 +1018,7 @@ static int rewriteFind(const char* qname, uint32_t now, bool includePending = fa
   return best;
 }
 static uint32_t rewriteSecondsLeft(const RewriteEntry& e, uint32_t now) {
+  if (e.expiresUnix == 0) return 86400;  // indefinite: TTL path caps at 30 s anyway
   if (!rewriteEntryActive(e, now)) return 0;
   return (uint32_t)(e.expiresMs - now + 999) / 1000;
 }
@@ -1055,8 +1056,8 @@ static bool rewriteSave() {
   if (!f) return false;
   for (int i = 0; i < numRewrites; i++) {
     const RewriteEntry& e = rewrites[i];
-    if (!e.pending && (int32_t)(millis() - e.expiresMs) >= 0) continue;
-    if (e.expiresUnix <= (int64_t)time(nullptr) && !e.pending) continue;
+    if (e.expiresUnix && !e.pending && (int32_t)(millis() - e.expiresMs) >= 0) continue;
+    if (e.expiresUnix && e.expiresUnix <= (int64_t)time(nullptr) && !e.pending) continue;
     if (e.wildcard) f.print("*.");
     f.print(e.domain); f.print('\t'); f.print(e.target); f.print('\t'); f.println((long long)e.expiresUnix);
   }
@@ -1076,7 +1077,7 @@ static void rewriteLoad() {
     String rawDomain = line.substring(0, a), rawTarget = line.substring(a + 1, b);
     int64_t expiry = strtoll(line.substring(b + 1).c_str(), nullptr, 10);
     RewriteEntry e = {};
-    if (!expiry || !rewriteNameValid(rawDomain.c_str(), e.domain, sizeof(e.domain), true, e.wildcard, e.domainLen) ||
+    if (expiry < 0 || !rewriteNameValid(rawDomain.c_str(), e.domain, sizeof(e.domain), true, e.wildcard, e.domainLen) ||
         !rewriteParseTarget(rawTarget.c_str(), e.kind, e.target, e.address, e.targetLen)) continue;
     e.expiresUnix = expiry; e.pending = true;
     bool duplicate = false;
@@ -1094,11 +1095,12 @@ static void rewriteMaintain() {
   const int64_t unixNow = (int64_t)time(nullptr);
   for (int i = 0; i < numRewrites;) {
     RewriteEntry& e = rewrites[i];
+    if (e.pending && e.expiresUnix == 0) { e.pending = false; i++; continue; }
     if (e.pending && unixNow > 1600000000) {
       int64_t left = e.expiresUnix - unixNow;
       if (left <= 0 || left > 86460) { changed = true; }
       else { e.pending = false; e.expiresMs = now + (uint32_t)left * 1000; i++; continue; }
-    } else if (!e.pending && (int32_t)(now - e.expiresMs) >= 0) {
+    } else if (e.expiresUnix && !e.pending && (int32_t)(now - e.expiresMs) >= 0) {
       changed = true;
     } else { i++; continue; }
     for (int j = i; j < numRewrites - 1; j++) rewrites[j] = rewrites[j + 1];
@@ -1107,9 +1109,9 @@ static void rewriteMaintain() {
   if (changed) rewriteSave();
 }
 static bool rewriteAdd(const char* rawDomain, const char* rawTarget, uint32_t minutes, String& message) {
-  if (minutes < 1 || minutes > 1440) { message = "duration must be 1..1440 minutes"; return false; }
+  if (minutes > 1440) { message = "duration must be 0 (indefinite) or 1..1440 minutes"; return false; }
   int64_t unixNow = (int64_t)time(nullptr);
-  if (unixNow <= 1600000000) { message = "device clock is not synced; rewrites need valid time"; return false; }
+  if (minutes && unixNow <= 1600000000) { message = "device clock is not synced; rewrites need valid time"; return false; }
   RewriteEntry e = {};
   if (!rewriteNameValid(rawDomain, e.domain, sizeof(e.domain), true, e.wildcard, e.domainLen)) {
     message = "invalid domain or name is reserved for local DNS"; return false;
@@ -1133,8 +1135,9 @@ static bool rewriteAdd(const char* rawDomain, const char* rawTarget, uint32_t mi
     }
   }
   if (replace < 0 && numRewrites >= MAX_REWRITES) { message = "rewrite list full (64)"; return false; }
-  e.pending = false; e.expiresUnix = unixNow + (int64_t)minutes * 60;
-  e.expiresMs = now + minutes * 60000UL;
+  e.pending = false;
+  e.expiresUnix = minutes ? unixNow + (int64_t)minutes * 60 : 0;
+  e.expiresMs = minutes ? now + minutes * 60000UL : 0;
   RewriteEntry previous;
   if (replace >= 0) { previous = rewrites[replace]; rewrites[replace] = e; }
   else rewrites[numRewrites++] = e;
@@ -2318,7 +2321,7 @@ static void handleStats() {
     j += "{\"d\":\"" + jesc(domain) + "\",\"t\":\"" + jesc(String(e.target)) +
          "\",\"k\":\"" + (e.kind == RW_A ? "ipv4" : e.kind == RW_AAAA ? "ipv6" : "alias") +
          "\",\"wait\":" + (e.pending ? "true" : "false") +
-         ",\"s\":" + String(left) + "}";
+         ",\"s\":" + String(left) + (e.expiresUnix ? "" : ",\"forever\":true") + "}";
   }
   j += "]}}";
   web.send(200, "application/json", j);
@@ -3798,8 +3801,8 @@ static void handleRestoreDone() {
         fail(400, "invalid rewrite domain or target in backup"); return;
       }
       e.expiresUnix = o["expires"].as<int64_t>();
-      if (e.expiresUnix <= 0) { fail(400, "invalid rewrite expiry in backup"); return; }
-      if (restoreUnixNow > 1600000000) {
+      if (e.expiresUnix < 0) { fail(400, "invalid rewrite expiry in backup"); return; }
+      if (e.expiresUnix && restoreUnixNow > 1600000000) {
         if (e.expiresUnix <= restoreUnixNow) continue;
         if (e.expiresUnix - restoreUnixNow > 86460) {
           fail(400, "rewrite expiry is more than 24 hours away"); return;
@@ -3824,7 +3827,7 @@ static void handleRestoreDone() {
     uint32_t nowMs = millis();
     for (int i = 0; i < numRewrites; i++) {
       rewrites[i].pending = false;
-      rewrites[i].expiresMs = nowMs + 86400000UL;
+      rewrites[i].expiresMs = rewrites[i].expiresUnix ? nowMs + 86400000UL : 0;
     }
     bool cycle = false;
     for (int i = 0; i < numRewrites; i++)
