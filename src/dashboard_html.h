@@ -125,7 +125,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 .pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;min-height:0;padding:6px;margin:0;background:none;border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center}
 .pweye:hover{color:var(--ink);background:none}
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
-@media (max-width:700px){#theme,#reboot,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
+@media (max-width:700px){#theme,#dnsflush,#reboot,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
 @media (prefers-reduced-motion:no-preference){.meter i,.stack>i{transition:flex-grow .4s,width .4s}}
 </style></head><body data-auth=wait>
 <div id=login><form id=loginForm class=card>
@@ -140,7 +140,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <header class=top><div class=bar>
 <div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
 <div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span><span id=pUpT class=pill title="Uptime"><span>…</span></span></div>
-<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=reboot class=ghost>Reboot</button><button id=logout>Log out</button></div>
+<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class=ghost title="Clear the device's DNS lookup caches">Flush DNS</button><button id=reboot class=ghost>Reboot</button><button id=logout>Log out</button></div>
 <nav class=tabs aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Settings</a><a href=#device>Device</a></nav></header>
 <main>
 <div id=offline class="banner bad" hidden><p><b>Can't reach the device.</b> Retrying every few seconds; the page keeps the last values.</p></div>
@@ -329,6 +329,7 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.queryS
   if(r.ok){f.pass.value='';await load()}
   else{err.textContent=r.status===429?'Too many failed attempts. Try again in '+(r.headers.get('Retry-After')||'a few')+' s.':(await r.text()||'Login failed.');err.hidden=false;f.pass.select()}}
  catch(x){err.textContent='Can\'t reach the device.';err.hidden=false}finally{b.disabled=false}};
+$('dnsflush').onclick=()=>api('/api/dnscacheflush');
 $('reboot').onclick=()=>{if(confirm('Reboot the device now? The dashboard will disconnect for a few seconds.'))api('/api/reboot')};
 $('logout').onclick=async()=>{try{await post('/api/logout')}catch(e){}apiUser='';apiPass='';apiToken='';try{sessionStorage.removeItem('ab.hist')}catch(e){}location.reload()};
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}

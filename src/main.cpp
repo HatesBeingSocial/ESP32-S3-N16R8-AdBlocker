@@ -3936,6 +3936,14 @@ static void handleRestoreDone() {
 }
 
 // ---- reboot / factory reset ----
+static void handleDnsCacheFlush() {
+  if (!checkAuth()) { requireAuth(); return; }
+  if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
+  cacheClear();   // blocklist lookup results
+  memset(dedupBuf, 0, sizeof(dedupBuf)); dedupHead = 0;  // retry dedup window
+  web.send(200, "text/plain", "dns caches flushed");
+}
 static void handleReboot() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
@@ -4879,6 +4887,7 @@ void setup() {
     ArduinoOTA.setPassword(authOtaPass.c_str());
     web.send(200, "text/plain", "password changed");
   });
+  web.on("/api/dnscacheflush", HTTP_POST, handleDnsCacheFlush);
   web.on("/api/reboot", HTTP_POST, handleReboot);
   web.on("/api/wifi/forget", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
