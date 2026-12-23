@@ -68,7 +68,7 @@ button,input,select{font:inherit;color:var(--ink)}
 button{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;min-height:36px;font-weight:500;letter-spacing:.01em}
 button:hover{border-color:var(--axis)}button:disabled{opacity:.55;cursor:default}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-button.header-action{font-weight:700}
+button.header-action{font-weight:500}
 #dnsflush.header-action{background:#256abf;border-color:#256abf;color:#fff}
 #reboot.header-action{background:#fab219;border-color:#fab219;color:#241700}
 #logout.header-action{background:#b91c1c;border-color:#b91c1c;color:#fff}

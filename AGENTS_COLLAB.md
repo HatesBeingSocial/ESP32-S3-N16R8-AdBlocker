@@ -497,6 +497,10 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     with explicit fixed classes: bold white text on blue/red and bold dark
     text on amber. This keeps labels readable in both light and dark
     dashboard themes; updated `src/dashboard_html.h`.
+44. **Header button typography alignment (2026-12-24)** — removed the
+    extra bold-only header weight so Flush DNS, Reboot, and Log Out use
+    the dashboard's standard 500 button weight while retaining the same
+    padding, height, and inherited font as all other UI buttons.
 
 ## 5. Conventions & rules
 
