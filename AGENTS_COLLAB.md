@@ -203,6 +203,17 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     needed outside the repo: enable GitHub Pages (main /docs) and add the
     `BLOCKLIST_SIGN_KEY` Actions secret (PEM contents of the signing key)
     so `sync-pages.yml`/`release.yml` produce signed builds.
+17. **Custom blocks dead without blocklist (2026-12-23)** — `handleDns()`
+    and `handleTcpDns()` gated `isBlocked()` behind `numHashes != 0`, so
+    with no/empty blocklist loaded even custom block rules never ran
+    ("blocking does not work at all"). Dropped the guard in both paths and
+    added an early `!numCustom && !numHashes` return inside `isBlocked()`
+    (inFlash already fails safe on numHashes==0; custom check is
+    unconditional). Whitelist/rewrite paths reviewed — no bugs found;
+    rewrite still requires SNTP sync by design (TTL ≤30 s). NOTE: the
+    ~8.7 MB `tools/blocklist.bin` (1.7M domains) exceeds the ~5.9 MB
+    dashboard/remote staging limit — upload/OTA of it is rejected by
+    design; use `data/` (~865 KB) or `docs/` (~728 KB) builds.
 
 ## 5. Conventions & rules
 

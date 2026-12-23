@@ -610,6 +610,7 @@ static bool inCustom(uint64_t h) {
 // Stops before the bare TLD (a block on "com" would break everything).
 // why (optional out): 1 = custom domain, 2 = blocklist entry.
 static bool isBlocked(const char* domain, size_t dlen, uint8_t* why = nullptr) {
+  if (!numCustom && !numHashes) return false;  // nothing can match - skip the walk
   const char* p = domain;
   size_t remaining = dlen;
   while (remaining > 0) {
@@ -1532,7 +1533,8 @@ static bool handleDns() {
   // client stays banned regardless.
   bool whitelisted = dl && inAllowlist(domain, dl);
   uint8_t blkWhy = 0;
-  bool blocked = ban || (!whitelisted && blockingOn && dl && numHashes && isBlocked(domain, dl, &blkWhy));
+  // No numHashes guard: custom rules must work even with no blocklist loaded.
+  bool blocked = ban || (!whitelisted && blockingOn && dl && isBlocked(domain, dl, &blkWhy));
   int rewriteLen = 0;
   if (!ban && dl && qend >= 4 && dnsBuf[4] == 0 && dnsBuf[5] == 1 &&
       dnsBuf[qend - 2] == 0 && dnsBuf[qend - 1] == 1 &&
@@ -1663,7 +1665,8 @@ static bool handleTcpDns() {
   bool ban = c && c->banned;
   bool whitelisted = dl && inAllowlist(domain, dl);
   uint8_t blkWhy = 0;
-  bool blocked = ban || (!whitelisted && blockingOn && dl && numHashes && isBlocked(domain, dl, &blkWhy));
+  // No numHashes guard: custom rules must work even with no blocklist loaded.
+  bool blocked = ban || (!whitelisted && blockingOn && dl && isBlocked(domain, dl, &blkWhy));
   int rewriteLen = 0;
   if (!ban && dl && qend >= 4 && tcpBuf[4] == 0 && tcpBuf[5] == 1 &&
       tcpBuf[qend - 2] == 0 && tcpBuf[qend - 1] == 1 &&
