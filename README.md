@@ -26,9 +26,10 @@ portal handles first-boot Wi-Fi setup.
 - Overview: live stats, hero blocked-count, upstream resolver status, pause/resume blocking
 - Query Log: per-query table with client combobox (search by IP/name/MAC), suggestive domain/IP
   search, result/date filters, timezone selector, pause/clear, per-row Allow/Block actions
-- Statistics: per-domain allowed/blocked/failed/rewritten counts, Top-N filter, color-coded
-- Blocklist & rules, Rewrites, Clients (rename/ban), Settings (Wi-Fi, static IP, DHCP, TX power,
-  upstream DNS presets, backup/restore), Device (firmware update check, OTA, factory reset)
+- Statistics: per-domain allowed/blocked/failed/rewritten counts, Show-N filter, color-coded per-outcome rows
+- Blocklist & Rules, Rewrites, Clients (rename/ban), Network (Wi-Fi popup, static IP, DHCP, upstream DNS
+  presets, backup/restore), Device (Signal Strength, Scheduled Reboot, firmware update check, OTA,
+  factory reset)
 - Named upstream DNS presets: Cloudflare (+Family/Malware), Google, AdGuard (+Family), Quad9,
   OpenDNS, Mullvad, Router, Custom — all plain UDP :53
 
@@ -38,7 +39,7 @@ portal handles first-boot Wi-Fi setup.
 - JSON config backup/restore (secrets excluded, validated, staged writes)
 - BOOT-button (GPIO0, 5 s hold) Wi-Fi + credential reset → captive portal
 - TX-power selection 2–19.5 dBm, Wi-Fi power-save toggle, static IP option
-- Captive portal with Wi-Fi scan picker and TX-power popup
+- Scheduled reboot (daily/weekly) via Device page
 
 ## Hardware
 
@@ -117,6 +118,7 @@ pio device monitor
 | `docs/` | GitHub Pages site + web flasher |
 | `.github/workflows/` | CI (`ci.yml`), release (`release.yml`), Pages sync (`sync-pages.yml`) |
 | `AGENTS_COLLAB.md` | Agent handoff doc — architecture notes + full change log |
+| `AGENTS.md` | Repository workflow and safety rules |
 
 ## Credits & license
 

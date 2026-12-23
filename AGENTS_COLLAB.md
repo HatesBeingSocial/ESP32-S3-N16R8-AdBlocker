@@ -479,6 +479,10 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     backgrounds instead of ghost: Flush DNS blue (`--accent`), Reboot
     amber (`--warn`), Log Out red (`--bad`). Theme button remains ghost.
     `dash_check.js` regenerated, balance verified, both envs build.
+41. **Documentation updates (2026-12-23)** — README.md updated to reflect
+    current dashboard structure (Network page, Device page additions),
+    AGENTS.md added project overview section and verification conventions.
+    docs/index.html corrected blocklist domain count to ~1.7M (was ~140k).
 
 ## 5. Conventions & rules
 

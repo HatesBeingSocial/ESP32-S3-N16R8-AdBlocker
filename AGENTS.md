@@ -1,4 +1,18 @@
-# Project preferences
+## Project overview
+
+This is an ESP32-S3-N16R8 DNS ad-blocker firmware with a web dashboard. The device serves as a network-wide DNS server on port 53 (UDP+TCP), blocking domains from a signed blocklist (~1.7M domains, PSRAM Bloom filter, LittleFS hash table), answering rewrites locally, and forwarding everything else to an upstream resolver.
+
+**Key pages in the dashboard:**
+- Overview: live stats, bloom filter status, paused/resume blocking
+- Query Log: per-query log with filters (text, client, result, date, UTC)
+- Statistics: per-domain allowed/blocked/failed/rewritten counts
+- Blocklist & Rules: blocklist settings, custom blacklist/whitelist, file upload
+- Rewrites: A/AAAA answers and CNAME aliases with expiry
+- Clients: rename, ban, per-client stats
+- Network: upstream DNS presets, static IP, DHCP server, Wi-Fi scan/connect popup
+- Device: Signal Strength (TX power, Wi-Fi power-save), Scheduled Reboot, firmware update check, OTA, factory reset, password change, backup/restore
+
+**Default credentials:** `admin` / `admin` (change immediately in the device page after first boot). The session cookie is RAM-only and lost on reboot.
 
 ## Agent handoff — AGENTS_COLLAB.md
 
@@ -28,3 +42,11 @@ un-day it (`git restore --staged <file>`); do not bypass the hook.
 
 - **NEVER push to GitHub** (or any remote). Commits stay local unless the user explicitly asks to push.
 - **NEVER add the `Co-Authored-By: Devin` trailer** to commit messages. Write plain commit messages with no co-author line.
+
+## Verification conventions
+
+- Dashboard edits: regenerate `dash_check.js` from the `<script>` in `src/dashboard_html.h` and check brace/paren balance
+- Build both PlatformIO environments: `pio run -e s3` and `pio run -e s3-usb`
+- Flash firmware to the board (this machine: COM4) before deployment verification
+- After flashing, verify HTTP/DNS functionality via the dashboard or API endpoints
+- Update `AGENTS_COLLAB.md` with every code/config/behavior change
