@@ -112,10 +112,18 @@ pio test -e native           # host unit tests for qol_util.h
   active, `hostname[33]` (cleaned option-12 via `dhcpHostClean`, also
   feeds `dhcpAutoName` aliasing). REQUEST renews expiry; DISCOVER/REQUEST
   refresh hostname.
-- Endpoints: `GET /dhcp/leases` → `{pool,leases:[{ip,mac,host,name?,left}]}`;
-  `POST /dhcp/lease` (`op=release|renew`, `mac=` or `ip=`). Toggle stays
-  `POST /dhcp`. Dashboard: `#dhcpWrap` table inside Settings → Network
+- Endpoints: `GET /dhcp/leases` → `{pool,lo,hi,leases:[{ip,mac,host,name?,
+  left,res?}],res:[{mac,ip,name?}]}`; `POST /dhcp/lease` (`op=release|
+  renew`, `mac=` or `ip=`); `POST /dhcp/pool` (`lo`,`hi` last octets);
+  `POST /dhcp/reserve` / `/dhcp/unreserve` (`mac`,`ip`). Toggle: `POST
+  /dhcp`. Dashboard: `#dhcpWrap` table inside Settings → Network
   addressing card, polls via the 3 s settings hook (`loadDhcp`).
+- Static leases: `dhcpReserves[MAX_DHCP_RES=16]` — MAC→IP pinning checked
+  first in `assignDhcpIP` (`dhcpResIp`/`dhcpIpFree`); reserved IP must be
+  in the device /24, not .0/.255/self/gateway. Pool range configurable
+  (`dhcpPoolLo/Hi`, default 100–200). All persisted in `/dhcp.cfg`
+  (line 1 enabled flag, then `pool=lo,hi`, then `r=mac=ip` lines —
+  legacy single-line files still load).
 
 ### Web server & auth
 - `WebServer web` on :80. Captive-portal routes (`/`, `/wifiscan`,
@@ -562,6 +570,16 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     only DISCOVER created/kept leases). Verified: `dash_check.js`
     regenerated, brace/paren balance clean, both `s3`/`s3-usb` envs
     build. Not flashed (device offline).
+50. **DHCP pool range + static leases (2026-12-24)** — completed the
+    router-style control set. Pool start/end (last octets) configurable
+    via `POST /dhcp/pool` + two inputs in the DHCP card; static lease
+    reservations (MAC→IP, max 16) via `POST /dhcp/reserve|unreserve`,
+    Reserve button per lease row, "static" rows for offline reservations,
+    Unreserve replaces Release on reserved leases. `assignDhcpIP` checks
+    reservations first (`dhcpResIp`/`dhcpIpFree`/`dhcpMacFromStr` helpers);
+    `/dhcp.cfg` extended to `pool=`/`r=` lines (backward compatible).
+    Verified: `dash_check.js` regenerated, balance clean, both envs build.
+    Not flashed.
 
 ## 5. Conventions & rules
 

@@ -1792,6 +1792,13 @@ DhcpLease dhcpLeases[MAX_DHCP_LEASES];
 
 static uint32_t dhcpPoolStart = 0;
 static uint32_t dhcpPoolEnd = 0;
+static uint8_t dhcpPoolLo = 100, dhcpPoolHi = 200;  // last octets, persisted
+
+// Static leases: MAC pinned to an IP, survives reboot via /dhcp.cfg.
+static const int MAX_DHCP_RES = 16;
+struct DhcpReserve { uint8_t mac[6]; uint32_t ip; };
+static DhcpReserve dhcpReserves[MAX_DHCP_RES];
+static int numDhcpRes = 0;
 
 // Pool addresses are kept in big-endian (network-order) integer form to match
 // the manual >>24 shifts used when building DHCP packets.
@@ -1806,8 +1813,8 @@ static void initDhcpPool() {
   // the base address is high (e.g. .250 + 100 must NOT become x.x+1.x).
   uint32_t net = ipToBE(local) & 0xFFFFFF00UL;
   if (net == 0) net = (192UL << 24) | (168UL << 16) | (1UL << 8);  // fallback 192.168.1.x
-  dhcpPoolStart = net | 100;
-  dhcpPoolEnd = net | 200;
+  dhcpPoolStart = net | dhcpPoolLo;
+  dhcpPoolEnd = net | dhcpPoolHi;
 }
 
 static inline bool dhcpExpired(uint32_t now, uint32_t expires) {
@@ -1830,7 +1837,60 @@ static uint32_t findDhcpLease(const uint8_t* mac) {
   int s = dhcpLeaseSlot(mac);
   return s >= 0 ? dhcpLeases[s].ip : 0;
 }
+
+static int dhcpResFind(const uint8_t* mac) {
+  for (int i = 0; i < numDhcpRes; i++)
+    if (memcmp(dhcpReserves[i].mac, mac, 6) == 0) return i;
+  return -1;
+}
+static uint32_t dhcpResIp(const uint8_t* mac) {
+  int r = dhcpResFind(mac);
+  return r >= 0 ? dhcpReserves[r].ip : 0;
+}
+
+// "aa:bb:cc:dd:ee:ff" -> mac bytes. Returns false on malformed input.
+static bool dhcpMacFromStr(const String& s, uint8_t* mac) {
+  unsigned v[6];
+  if (sscanf(s.c_str(), "%x:%x:%x:%x:%x:%x", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) != 6)
+    return false;
+  for (int i = 0; i < 6; i++) { if (v[i] > 255) return false; mac[i] = v[i]; }
+  return true;
+}
+
+// Is `be` (network-order) usable for `mac`? Skips .0/.255, our own IP, the
+// gateway, and IPs held by other clients' active leases.
+static bool dhcpIpFree(uint32_t be, const uint8_t* mac) {
+  uint8_t last = be & 0xFF;
+  if (last == 0 || last == 255) return false;
+  if (be == ipToBE(WiFi.localIP()) || be == ipToBE(WiFi.gatewayIP())) return false;
+  uint32_t now = millis();
+  for (int i = 0; i < MAX_DHCP_LEASES; i++) {
+    DhcpLease& l = dhcpLeases[i];
+    if (!l.active || dhcpExpired(now, l.expires)) continue;
+    if (l.ip == be) return memcmp(l.mac, mac, 6) == 0;
+  }
+  return true;
+}
+
 static uint32_t assignDhcpIP(const uint8_t* mac) {
+  // Static reservation wins: give the pinned IP when it's usable, moving an
+  // existing lease onto it if needed.
+  uint32_t resIp = dhcpResIp(mac);
+  if (resIp && dhcpIpFree(resIp, mac)) {
+    int s = dhcpLeaseSlot(mac);
+    if (s >= 0 && dhcpLeases[s].ip == resIp) return resIp;
+    if (s >= 0) { dhcpLeases[s].ip = resIp; return resIp; }
+    for (int i = 0; i < MAX_DHCP_LEASES; i++) {
+      if (!dhcpLeases[i].active) {
+        memcpy(dhcpLeases[i].mac, mac, 6);
+        dhcpLeases[i].ip = resIp;
+        dhcpLeases[i].expires = millis() + 86400000UL;
+        dhcpLeases[i].active = true;
+        dhcpLeases[i].hostname[0] = 0;
+        return resIp;
+      }
+    }
+  }
   // Existing (unexpired) lease?
   uint32_t existing = findDhcpLease(mac);
   if (existing) return existing;
@@ -2562,7 +2622,7 @@ static void handleDhcpLeases() {
     IPAddress pe(dhcpPoolEnd >> 24, (dhcpPoolEnd >> 16) & 255, (dhcpPoolEnd >> 8) & 255, dhcpPoolEnd & 255);
     j += ps.toString() + "-" + pe.toString();
   }
-  j += "\",\"leases\":[";
+  j += "\",\"lo\":" + String(dhcpPoolLo) + ",\"hi\":" + String(dhcpPoolHi) + ",\"leases\":[";
   bool first = true;
   for (int i = 0; i < MAX_DHCP_LEASES; i++) {
     DhcpLease& l = dhcpLeases[i];
@@ -2574,8 +2634,21 @@ static void handleDhcpLeases() {
     if (!first) j += ',';
     first = false;
     j += "{\"ip\":\"" + ip.toString() + "\",\"mac\":\"" + macStr(l.mac) +
-         "\",\"host\":\"" + jesc(String(l.hostname)) + "\",\"left\":" + String(left);
+         "\",\"host\":\"" + jesc(String(l.hostname)) + "\",\"left\":" + String(left) +
+         (dhcpResFind(l.mac) >= 0 ? ",\"res\":true" : "");
     String nm = aliasFind(qolIpv4ToIpAddr(l.ip), l.mac);
+    if (nm.length()) j += ",\"name\":\"" + jesc(nm) + "\"";
+    j += "}";
+  }
+  j += "],\"res\":[";
+  first = true;
+  for (int i = 0; i < numDhcpRes; i++) {
+    IPAddress ip(dhcpReserves[i].ip >> 24, (dhcpReserves[i].ip >> 16) & 255,
+                 (dhcpReserves[i].ip >> 8) & 255, dhcpReserves[i].ip & 255);
+    if (!first) j += ',';
+    first = false;
+    j += "{\"mac\":\"" + macStr(dhcpReserves[i].mac) + "\",\"ip\":\"" + ip.toString() + "\"";
+    String nm = aliasFind(qolIpv4ToIpAddr(dhcpReserves[i].ip), dhcpReserves[i].mac);
     if (nm.length()) j += ",\"name\":\"" + jesc(nm) + "\"";
     j += "}";
   }
@@ -2587,12 +2660,9 @@ static void handleDhcpLeases() {
 static int dhcpFindLeaseCtl() {
   uint8_t mac[6];
   String macS = web.arg("mac");
-  unsigned v[6];
-  if (macS.length() && sscanf(macS.c_str(), "%x:%x:%x:%x:%x:%x",
-          &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == 6) {
-    bool ok = true;
-    for (int i = 0; i < 6; i++) { if (v[i] > 255) { ok = false; break; } mac[i] = v[i]; }
-    if (ok) { int s = dhcpLeaseSlot(mac); if (s >= 0) return s; }
+  if (macS.length() && dhcpMacFromStr(macS, mac)) {
+    int s = dhcpLeaseSlot(mac);
+    if (s >= 0) return s;
   }
   IPAddress ip;
   String ipS = web.arg("ip");
@@ -2625,6 +2695,70 @@ static void handleDhcpLeaseCtl() {
   } else {
     web.send(400, "text/plain", "unknown op");
   }
+}
+
+// POST /dhcp/pool  lo=N&hi=N - last octets of the assignable range (.lo-.hi
+// inside the device's /24). Applies immediately; existing leases keep their
+// addresses until they expire.
+static void handleDhcpPool() {
+  if (!checkAuth()) { requireAuth(); return; }
+  if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
+  int lo = web.arg("lo").toInt(), hi = web.arg("hi").toInt();
+  if (lo < 1 || lo > 254 || hi < 1 || hi > 254 || lo > hi) {
+    web.send(400, "text/plain", "pool must be 1-254 with start <= end"); return;
+  }
+  dhcpPoolLo = lo; dhcpPoolHi = hi;
+  saveDhcpCfg();
+  initDhcpPool();
+  web.send(200, "text/plain", "Pool set to ." + String(lo) + "-." + String(hi));
+}
+
+// POST /dhcp/reserve  mac=&ip= - pin a MAC to an address (add or update).
+static void handleDhcpReserve() {
+  if (!checkAuth()) { requireAuth(); return; }
+  if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
+  uint8_t mac[6];
+  if (!dhcpMacFromStr(web.arg("mac"), mac)) { web.send(400, "text/plain", "bad mac"); return; }
+  IPAddress ip;
+  if (!ip.fromString(web.arg("ip"))) { web.send(400, "text/plain", "bad ip"); return; }
+  uint32_t be = ipToBE(ip);
+  // Must live in the device's /24, outside .0/.255, and not be the device or
+  // gateway itself.
+  uint32_t net = ipToBE(WiFi.localIP()) & 0xFFFFFF00UL;
+  uint8_t last = be & 0xFF;
+  if ((be & 0xFFFFFF00UL) != net || last == 0 || last == 255 ||
+      be == ipToBE(WiFi.localIP()) || be == ipToBE(WiFi.gatewayIP())) {
+    web.send(400, "text/plain", "ip must be a usable address in this subnet"); return;
+  }
+  int r = dhcpResFind(mac);
+  if (r < 0) {
+    if (numDhcpRes >= MAX_DHCP_RES) { web.send(400, "text/plain", "reservation table full"); return; }
+    r = numDhcpRes++;
+    memcpy(dhcpReserves[r].mac, mac, 6);
+  }
+  dhcpReserves[r].ip = be;
+  // An active lease for this MAC moves onto the reserved address when free.
+  int s = dhcpLeaseSlot(mac);
+  if (s >= 0 && dhcpLeases[s].ip != be && dhcpIpFree(be, mac)) dhcpLeases[s].ip = be;
+  saveDhcpCfg();
+  web.send(200, "text/plain", "Reserved " + ip.toString() + " for " + macStr(mac));
+}
+
+// POST /dhcp/unreserve  mac= - drop a static lease.
+static void handleDhcpUnreserve() {
+  if (!checkAuth()) { requireAuth(); return; }
+  if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
+  uint8_t mac[6];
+  if (!dhcpMacFromStr(web.arg("mac"), mac)) { web.send(400, "text/plain", "bad mac"); return; }
+  int r = dhcpResFind(mac);
+  if (r < 0) { web.send(404, "text/plain", "no such reservation"); return; }
+  for (int i = r; i < numDhcpRes - 1; i++) dhcpReserves[i] = dhcpReserves[i + 1];
+  numDhcpRes--;
+  saveDhcpCfg();
+  web.send(200, "text/plain", "Reservation removed");
 }
 
 // Static IP for the device's own STA link. Saved only - takes effect on the
@@ -4640,17 +4774,50 @@ static void runCaptivePortal() {
 }
 
 // ---- DHCP config persistence ----
+// /dhcp.cfg: line 1 "1"/"0" (enabled, legacy-compatible), then
+// "pool=lo,hi" and one "r=mac=ip" line per static reservation.
 static void loadDhcpCfg() {
   File f = LittleFS.open("/dhcp.cfg", "r");
   if (!f) return;
-  String v = f.readStringUntil('\n'); v.trim();
-  dhcpEnabled = (v == "1");
+  while (f.available()) {
+    String line = f.readStringUntil('\n');
+    line.trim();
+    if (line == "1") dhcpEnabled = true;
+    else if (line == "0") dhcpEnabled = false;
+    else if (line.startsWith("pool=")) {
+      unsigned lo = 0, hi = 0;
+      if (sscanf(line.c_str() + 5, "%u,%u", &lo, &hi) == 2 &&
+          lo >= 1 && lo <= 254 && hi >= 1 && hi <= 254 && lo <= hi) {
+        dhcpPoolLo = lo; dhcpPoolHi = hi;
+      }
+    } else if (line.startsWith("r=") && numDhcpRes < MAX_DHCP_RES) {
+      const char* p = line.c_str() + 2;
+      const char* eq = strchr(p, '=');
+      if (!eq) continue;
+      String macS(p, eq - p), ipS(eq + 1);
+      IPAddress ip;
+      if (dhcpMacFromStr(macS, dhcpReserves[numDhcpRes].mac) && ip.fromString(ipS)) {
+        dhcpReserves[numDhcpRes].ip = ipToBE(ip);
+        numDhcpRes++;
+      }
+    }
+  }
   f.close();
 }
 static void saveDhcpCfg() {
   File f = LittleFS.open("/dhcp.cfg", "w");
   if (!f) return;
   f.println(dhcpEnabled ? "1" : "0");
+  f.printf("pool=%u,%u\n", dhcpPoolLo, dhcpPoolHi);
+  for (int i = 0; i < numDhcpRes; i++) {
+    char mb[18];
+    snprintf(mb, sizeof(mb), "%02x:%02x:%02x:%02x:%02x:%02x",
+             dhcpReserves[i].mac[0], dhcpReserves[i].mac[1], dhcpReserves[i].mac[2],
+             dhcpReserves[i].mac[3], dhcpReserves[i].mac[4], dhcpReserves[i].mac[5]);
+    IPAddress ip(dhcpReserves[i].ip >> 24, (dhcpReserves[i].ip >> 16) & 255,
+                 (dhcpReserves[i].ip >> 8) & 255, dhcpReserves[i].ip & 255);
+    f.printf("r=%s=%s\n", mb, ip.toString().c_str());
+  }
   f.close();
 }
 
@@ -5051,6 +5218,9 @@ void setup() {
   web.on("/dhcp", handleDhcpToggle);
   web.on("/dhcp/leases", handleDhcpLeases);
   web.on("/dhcp/lease", HTTP_POST, handleDhcpLeaseCtl);
+  web.on("/dhcp/pool", HTTP_POST, handleDhcpPool);
+  web.on("/dhcp/reserve", HTTP_POST, handleDhcpReserve);
+  web.on("/dhcp/unreserve", HTTP_POST, handleDhcpUnreserve);
   web.on("/setstaticip", HTTP_POST, handleSetStaticIp);
   web.on("/setwifi", HTTP_POST, handleSetWifi);
 

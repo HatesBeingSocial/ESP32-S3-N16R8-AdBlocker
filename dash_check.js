@@ -379,6 +379,9 @@ let sipDirty=false;$('sipForm').addEventListener('input',()=>sipDirty=true);
 $('dhcpBtn').onclick=()=>{const en=!last.dhcp;
  if(en&&!confirm('Enable the DHCP server?\n\nClients will get IPs from the ad blocker. Disable DHCP on your router first - two DHCP servers on one network conflict.'))return;
  api('/dhcp').then(ok=>{if(ok&&en)loadDhcp()})};
+$('dhcpPoolBtn').onclick=()=>{const lo=$('dhcpLo').value.trim(),hi=$('dhcpHi').value.trim();
+ if(!lo||!hi){toast('Enter both pool start and end',true);return}
+ api('/dhcp/pool',{lo,hi}).then(ok=>{if(ok)loadDhcp()})};
 $('sipForm').onsubmit=async e=>{e.preventDefault();const f=e.target;
  const ip=f.ip.value.trim()||f.ip.placeholder||'',gw=f.gw.value.trim()||f.gw.placeholder||'',mask=f.mask.value.trim()||f.mask.placeholder||'',dns=f.dns.value.trim()||f.dns.placeholder||'';
  if(await api('/setstaticip',{on:'1',ip,gw,mask,dns}))sipDirty=false};
@@ -450,15 +453,24 @@ const fmtLeft=s=>{s=Math.max(0,|0 s);const h=(s/3600)|0,m=((s%3600)/60)|0;return
 async function loadDhcp(){if(!last||!last.dhcp)return;
  try{const r=await fetch('/dhcp/leases',{cache:'no-store'});if(!r.ok)return;const d=await r.json();
   $('dhcpWrap').hidden=false;$('dhcpPool').textContent='Pool '+(d.pool||'—')+' · 24h leases';
-  const leases=d.leases||[],tb=$('dhcpT').tBodies[0];tb.replaceChildren(...leases.map(l=>{const tr=el('tr');
+  if(document.activeElement!==$('dhcpLo'))$('dhcpLo').value=d.lo;
+  if(document.activeElement!==$('dhcpHi'))$('dhcpHi').value=d.hi;
+  const leases=d.leases||[],lmacs=new Set(leases.map(l=>l.mac)),rows=leases.map(l=>({ip:l.ip,mac:l.mac,host:l.host,name:l.name,left:l.left,res:!!l.res}));
+  for(const r2 of d.res||[])if(!lmacs.has(r2.mac))rows.push({ip:r2.ip,mac:r2.mac,host:'',name:r2.name,res:true,static:true});
+  rows.sort((a,b)=>ipNum(a.ip)-ipNum(b.ip));
+  const tb=$('dhcpT').tBodies[0];tb.replaceChildren(...rows.map(l=>{const tr=el('tr');
    const dv=el('td');dv.append(el('span',l.name||l.host||'—'));
    if(l.name&&l.host&&l.name!==l.host)dv.append(el('div',l.host,'hint'));
-   tr.append(dv,el('td',l.ip,'mono'),el('td',l.mac,'mono'),el('td',fmtLeft(l.left)));
-   const ac=el('td'),rn=el('button','Renew'),rl=el('button','Release','danger');
-   rn.onclick=()=>api('/dhcp/lease',{mac:l.mac,op:'renew'}).then(ok=>{if(ok)loadDhcp()});
-   rl.onclick=()=>{if(confirm('Release '+l.ip+'? The client keeps its address until it renews, then may get a different one.'))api('/dhcp/lease',{mac:l.mac,op:'release'}).then(ok=>{if(ok)loadDhcp()})};
-   ac.append(rn,rl);tr.append(ac);return tr}));
-  $('dhcpEmpty').hidden=leases.length>0;
+   tr.append(dv,el('td',l.ip,'mono'),el('td',l.mac,'mono'),el('td',l.static?'static':fmtLeft(l.left)));
+   const ac=el('td');
+   if(!l.static){const rn=el('button','Renew');rn.onclick=()=>api('/dhcp/lease',{mac:l.mac,op:'renew'}).then(ok=>{if(ok)loadDhcp()});ac.append(rn)}
+   if(l.res){const ur=el('button','Unreserve','danger');ur.onclick=()=>{if(confirm('Remove the reservation for '+l.mac+'?'))api('/dhcp/unreserve',{mac:l.mac}).then(ok=>{if(ok)loadDhcp()})};ac.append(ur)}
+   else{const rl=el('button','Release','danger'),rv=el('button','Reserve');
+    rl.onclick=()=>{if(confirm('Release '+l.ip+'? The client keeps its address until it renews, then may get a different one.'))api('/dhcp/lease',{mac:l.mac,op:'release'}).then(ok=>{if(ok)loadDhcp()})};
+    rv.onclick=()=>{if(confirm('Reserve '+l.ip+' for '+l.mac+'? It will always get this address.'))api('/dhcp/reserve',{mac:l.mac,ip:l.ip}).then(ok=>{if(ok)loadDhcp()})};
+    ac.append(rl,rv)}
+   tr.append(ac);return tr}));
+  $('dhcpEmpty').hidden=rows.length>0;
  }catch(e){}}
 function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){for(const o of s.options)if(+o.value===tzMin){s.value=o.value;break}}}
 // timezone select: real-world UTC offsets, each labelled with a representative city
