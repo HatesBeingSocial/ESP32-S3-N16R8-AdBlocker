@@ -157,7 +157,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 #rnDlg .card{width:min(100%,380px)}
 #wfDlg .card{width:min(100%,520px)}
 #rnDlg .row,#wfDlg .row{justify-content:flex-end;margin-bottom:0;margin-top:14px}
-[data-auth=wait] .top,[data-auth=wait] main,[data-auth=wait] #login,[data-auth=out] .top,[data-auth=out] main,[data-auth=in] #login{display:none}
+[data-auth=wait] .top,[data-auth=wait] main,[data-auth=wait] #login,[data-auth=wait] .sidebar,[data-auth=out] .top,[data-auth=out] main,[data-auth=out] .sidebar,[data-auth=in] #login{display:none}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px}#loginForm{width:min(100%,360px);display:flex;flex-direction:column;gap:12px;padding:24px}
 #loginForm .fld{flex:none}#loginForm input{min-height:44px}#loginForm button{min-height:44px}#loginForm p{margin:0}.err{color:var(--bad-ink)}
 .pwwrap{position:relative;display:block}.pwwrap input{width:100%;padding-right:44px}

@@ -632,14 +632,14 @@ once per machine).
     - Removed page-specific overrides in favor of consistent global rules
     Verified: `dash_check.js` regenerated, brace/paren balance clean,
     both envs build, flashed to COM4.
-51. **Black-screen fix (2026-12-24)** — `fmtLeft` had `Math.max(0,|0 s)`
+54. **Black-screen fix (2026-12-24)** — `fmtLeft` had `Math.max(0,|0 s)`
     (meant `s|0`): a JS syntax error that killed the whole dashboard
     `<script>` → black page. Brace/paren balance passed; caught only by
     esprima parse. §3 now documents the esprima check as mandatory.
     Verified: both firmware envs build; esprima parses `dash_check.js`;
     flashed `s3` on COM4, live dashboard served the fixed source, and the
     Device page rendered after login.
-52. **Overview chart → Top queries (2026-12-24)** — replaced the
+55. **Overview chart → Top queries (2026-12-24)** — replaced the
     per-minute rate chart card (beside "How queries were answered") with
     a Pi-hole-style "Top queries" card: top 10 domains by total hits
     (a+b+f+w) from `/querystats`, horizontal accent bars + counts,
@@ -650,6 +650,14 @@ once per machine).
     `key`/`timeTicks`/`niceMax`/`hhmm` and `.chart`/`.legend`/`#tip` CSS
     are now unused but left in place. Verified: esprima OK, both envs
     build. Not flashed.
+56. **Sidebar visible on login screen (2026-12-24)** — the sidebar nav
+    commits added `.sidebar` markup but the auth-visibility rule only
+    hid `.top`/`main`/`#login`; on desktop the nav rendered beside/below
+    the login card and flashed during `data-auth=wait`. Added `.sidebar`
+    to both `wait` and `out` hide selectors. CSS-only change; esprima
+    unaffected. Also renumbered changelog entries 51/52 → 54/55 (collision
+    with the mobile-layout entries). `.gitignore` reverted to the old
+    5-line version a fifth time — restored from HEAD again.
 
 ## 5. Conventions & rules
 
