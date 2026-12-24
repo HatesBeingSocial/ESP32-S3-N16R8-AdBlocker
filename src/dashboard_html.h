@@ -257,6 +257,11 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
  <div><b>DHCP server</b><div class=hint id=dhcpState style="margin:2px 0 0"></div></div>
  <button type=button id=dhcpBtn class=ghost>Enable</button></div>
 <p class=hint>Hand out IP addresses from the ad blocker instead of your router: enable this <b>and disable DHCP on your router</b> - two DHCP servers on one network conflict. The device assigns addresses in the same /24, .100-.200, offers itself as DNS and gateway, and learns client hostnames for automatic naming.</p>
+<div id=dhcpWrap hidden style="margin-top:12px">
+<div class=hint id=dhcpPool style="margin:0 0 6px"></div>
+<div class=tw><table id=dhcpT><thead><tr><th>Device</th><th>IP address</th><th>MAC address</th><th>Lease left</th><th></th></tr></thead><tbody></tbody></table></div>
+<p class=hint id=dhcpEmpty hidden style="margin:6px 0 0">No leases yet - clients appear here after they request an address.</p>
+</div>
 <div style="margin-top:14px"><b>Static IP for this device</b><div class=hint id=sipCur style="margin:2px 0 0"></div></div>
 <form id=sipForm class=row><label class=fld>IP address<input name=ip placeholder="192.168.1.10" inputmode=decimal autocomplete=off></label>
 <label class=fld>Gateway<input name=gw placeholder="192.168.1.1" inputmode=decimal autocomplete=off></label>
@@ -580,6 +585,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
  // Network addressing card (settings tab)
  const db=$('dhcpBtn');db.textContent=s.dhcp?'Disable':'Enable';db.className=s.dhcp?'danger':'primary';
  $('dhcpState').textContent=s.dhcp?'On - clients get IPs from this device.':'Off - clients get IPs from your router.';
+ $('dhcpWrap').hidden=!s.dhcp;
  $('sipCur').textContent=s.staticip?('Static: '+s.sip+' · gateway '+s.sgw+' · mask '+s.smask+(s.sdns?' · DNS '+s.sdns:'')):'Using DHCP from the router.';
  if(s.staticip&&!sipDirty){const f=$('sipForm');f.ip.placeholder=s.sip;f.gw.placeholder=s.sgw;f.mask.placeholder=s.smask;f.dns.placeholder=s.sdns===''+s.sgw?'':s.sdns}
  $('sigReq').textContent='Require signed: '+(s.sigreq?'on':'off');
@@ -700,7 +706,7 @@ $('wfDlgForm').onsubmit=async e=>{e.preventDefault();
 let sipDirty=false;$('sipForm').addEventListener('input',()=>sipDirty=true);
 $('dhcpBtn').onclick=()=>{const en=!last.dhcp;
  if(en&&!confirm('Enable the DHCP server?\n\nClients will get IPs from the ad blocker. Disable DHCP on your router first - two DHCP servers on one network conflict.'))return;
- api('/dhcp')};
+ api('/dhcp').then(ok=>{if(ok&&en)loadDhcp()})};
 $('sipForm').onsubmit=async e=>{e.preventDefault();const f=e.target;
  const ip=f.ip.value.trim()||f.ip.placeholder||'',gw=f.gw.value.trim()||f.gw.placeholder||'',mask=f.mask.value.trim()||f.mask.placeholder||'',dns=f.dns.value.trim()||f.dns.placeholder||'';
  if(await api('/setstaticip',{on:'1',ip,gw,mask,dns}))sipDirty=false};
@@ -767,6 +773,21 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
   tr.append(tm,ip,dm,qt,rs,ac,ac2);return tr}));
  $('dlEmpty').textContent=rows.length?'':'No queries'+(f||dlClient.trim()||dlResult||dlDate?' match the filters':dlData.on?' yet':' (collection paused)')}
 async function loadDnsLog(){try{const r=await fetch('/dnslog',{cache:'no-store'});if(r.ok){dlData=await r.json();tzMin=dlData.tz||0;syncTzSel();syncDlClients();syncDlSug();renderDnsLog()}}catch(e){}}
+// DHCP lease table (settings > Network addressing) - router-style client list.
+const fmtLeft=s=>{s=Math.max(0,|0 s);const h=(s/3600)|0,m=((s%3600)/60)|0;return h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':'<1m'};
+async function loadDhcp(){if(!last||!last.dhcp)return;
+ try{const r=await fetch('/dhcp/leases',{cache:'no-store'});if(!r.ok)return;const d=await r.json();
+  $('dhcpWrap').hidden=false;$('dhcpPool').textContent='Pool '+(d.pool||'—')+' · 24h leases';
+  const leases=d.leases||[],tb=$('dhcpT').tBodies[0];tb.replaceChildren(...leases.map(l=>{const tr=el('tr');
+   const dv=el('td');dv.append(el('span',l.name||l.host||'—'));
+   if(l.name&&l.host&&l.name!==l.host)dv.append(el('div',l.host,'hint'));
+   tr.append(dv,el('td',l.ip,'mono'),el('td',l.mac,'mono'),el('td',fmtLeft(l.left)));
+   const ac=el('td'),rn=el('button','Renew'),rl=el('button','Release','danger');
+   rn.onclick=()=>api('/dhcp/lease',{mac:l.mac,op:'renew'}).then(ok=>{if(ok)loadDhcp()});
+   rl.onclick=()=>{if(confirm('Release '+l.ip+'? The client keeps its address until it renews, then may get a different one.'))api('/dhcp/lease',{mac:l.mac,op:'release'}).then(ok=>{if(ok)loadDhcp()})};
+   ac.append(rn,rl);tr.append(ac);return tr}));
+  $('dhcpEmpty').hidden=leases.length>0;
+ }catch(e){}}
 function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){for(const o of s.options)if(+o.value===tzMin){s.value=o.value;break}}}
 // timezone select: real-world UTC offsets, each labelled with a representative city
 (function(){const s=$('tzOff'),zones=[
@@ -820,7 +841,7 @@ $('sigReq').onclick=()=>api('/sigrequire');
 $('factory').onclick=()=>{if(confirm('FACTORY RESET?\n\nThis erases Wi-Fi credentials, the dashboard login, all settings, rules, bans and aliases, then reboots into the setup portal. The blocklist is kept.'))api('/factoryreset',{confirm:'FACTORY RESET'})};
 
 load();setInterval(()=>{if(document.body.dataset.auth!=='out')load()},4000);
-setInterval(()=>{if(document.body.dataset.auth==='out')return;if(curSec==='dnslog')loadDnsLog();else if(curSec==='qstats')loadQStats()},3000);
+setInterval(()=>{if(document.body.dataset.auth==='out')return;if(curSec==='dnslog')loadDnsLog();else if(curSec==='qstats')loadQStats();else if(curSec==='settings'&&last&&last.dhcp)loadDhcp()},3000);
 </script></body></html>)HTML";
 
 }  // namespace dashboard_page

@@ -1787,7 +1787,7 @@ static bool handleTcpDns() {
 // ---- DHCP server (optional, disabled by default) ----
 WiFiUDP dhcpSock;
 
-struct DhcpLease { uint8_t mac[6]; uint32_t ip; uint32_t expires; bool active; };
+struct DhcpLease { uint8_t mac[6]; uint32_t ip; uint32_t expires; bool active; char hostname[33]; };
 DhcpLease dhcpLeases[MAX_DHCP_LEASES];
 
 static uint32_t dhcpPoolStart = 0;
@@ -1814,18 +1814,21 @@ static inline bool dhcpExpired(uint32_t now, uint32_t expires) {
   return (int32_t)(now - expires) >= 0;  // wraparound-safe
 }
 
-static uint32_t findDhcpLease(const uint8_t* mac) {
+// Index of the active, unexpired lease for a MAC, or -1. Lazily reclaims
+// expired slots so the table never hands out a stale entry.
+static int dhcpLeaseSlot(const uint8_t* mac) {
   uint32_t now = millis();
   for (int i = 0; i < MAX_DHCP_LEASES; i++) {
-    if (dhcpLeases[i].active && memcmp(dhcpLeases[i].mac, mac, 6) == 0) {
-      if (dhcpExpired(now, dhcpLeases[i].expires)) {
-        dhcpLeases[i].active = false;  // reclaim stale lease
-        return 0;
-      }
-      return dhcpLeases[i].ip;
-    }
+    if (!dhcpLeases[i].active) continue;
+    if (dhcpExpired(now, dhcpLeases[i].expires)) { dhcpLeases[i].active = false; continue; }
+    if (memcmp(dhcpLeases[i].mac, mac, 6) == 0) return i;
   }
-  return 0;
+  return -1;
+}
+
+static uint32_t findDhcpLease(const uint8_t* mac) {
+  int s = dhcpLeaseSlot(mac);
+  return s >= 0 ? dhcpLeases[s].ip : 0;
 }
 static uint32_t assignDhcpIP(const uint8_t* mac) {
   // Existing (unexpired) lease?
@@ -1862,21 +1865,27 @@ static uint32_t assignDhcpIP(const uint8_t* mac) {
   return 0;
 }
 
+// Clean a DHCP hostname option into `out` (outsz bytes): printable ASCII only,
+// trailing dot stripped. Returns length, or 0 when unusable.
+static int dhcpHostClean(const char* hn, int hnLen, char* out, int outsz) {
+  int n = 0;
+  for (int i = 0; i < hnLen && n < outsz - 1; i++) {
+    char c = hn[i];
+    if (c < 0x21 || c > 0x7E) return 0;  // spaces/control/non-ASCII: not a usable name
+    out[n++] = c;
+  }
+  while (n > 0 && out[n - 1] == '.') n--;  // strip trailing dot (DNS-style FQDN)
+  out[n] = 0;
+  return n;
+}
+
 // Auto-name a client from the DHCP hostname option (12), but only when no
 // alias exists yet - a user-chosen name (or a previously detected one) is
 // never overwritten. Keyed by MAC so it survives IP reassignment.
 static void dhcpAutoName(const uint8_t* mac, uint32_t clientIPbe, const char* hn, int hnLen) {
   if (qolMacIsZero(mac)) return;
   char nm[ALIAS_NAME_MAX + 1];
-  int n = 0;
-  for (int i = 0; i < hnLen && n < ALIAS_NAME_MAX; i++) {
-    char c = hn[i];
-    if (c < 0x21 || c > 0x7E) return;  // spaces/control/non-ASCII: not a usable name
-    nm[n++] = c;
-  }
-  while (n > 0 && nm[n - 1] == '.') n--;  // strip trailing dot (DNS-style FQDN)
-  nm[n] = 0;
-  if (!n) return;
+  if (!dhcpHostClean(hn, hnLen, nm, sizeof(nm))) return;
   String name(nm);
   if (!aliasNameOk(name)) return;
   // clientIPbe is network-order; aliasFind wants the IPAddress uint32 form.
@@ -1921,6 +1930,13 @@ static bool handleDhcp() {
   uint32_t clientIP = assignDhcpIP(mac);
   if (clientIP == 0) return true;
   if (hnLen) dhcpAutoName(mac, clientIP, hostname, hnLen);
+  // Track the lease for the dashboard table: REQUEST (T1 renewal) extends the
+  // 24h expiry, and the hostname option is kept for display.
+  int ls = dhcpLeaseSlot(mac);
+  if (ls >= 0) {
+    if (msgType == 3) dhcpLeases[ls].expires = millis() + 86400000UL;
+    if (hnLen) dhcpHostClean(hostname, hnLen, dhcpLeases[ls].hostname, sizeof(dhcpLeases[ls].hostname));
+  }
 
   // Build response
   memset(dhcp, 0, 240);
@@ -2532,6 +2548,82 @@ static void handleDhcpToggle() {
   } else {
     dhcpSock.stop();
     web.send(200, "text/plain", "DHCP disabled");
+  }
+}
+
+// GET /dhcp/leases -> {"pool":"a.b.c.d-e.f.g.h","leases":[{ip,mac,host,name?,left}]}
+// Router-style client list for the dashboard's DHCP table.
+static void handleDhcpLeases() {
+  if (!checkAuth()) { requireAuth(); return; }
+  uint32_t now = millis();
+  String j = "{\"pool\":\"";
+  if (dhcpPoolStart && dhcpPoolEnd) {
+    IPAddress ps(dhcpPoolStart >> 24, (dhcpPoolStart >> 16) & 255, (dhcpPoolStart >> 8) & 255, dhcpPoolStart & 255);
+    IPAddress pe(dhcpPoolEnd >> 24, (dhcpPoolEnd >> 16) & 255, (dhcpPoolEnd >> 8) & 255, dhcpPoolEnd & 255);
+    j += ps.toString() + "-" + pe.toString();
+  }
+  j += "\",\"leases\":[";
+  bool first = true;
+  for (int i = 0; i < MAX_DHCP_LEASES; i++) {
+    DhcpLease& l = dhcpLeases[i];
+    if (!l.active) continue;
+    if (dhcpExpired(now, l.expires)) { l.active = false; continue; }
+    IPAddress ip(l.ip >> 24, (l.ip >> 16) & 255, (l.ip >> 8) & 255, l.ip & 255);
+    int32_t left = (int32_t)(l.expires - now) / 1000;
+    if (left < 0) left = 0;
+    if (!first) j += ',';
+    first = false;
+    j += "{\"ip\":\"" + ip.toString() + "\",\"mac\":\"" + macStr(l.mac) +
+         "\",\"host\":\"" + jesc(String(l.hostname)) + "\",\"left\":" + String(left);
+    String nm = aliasFind(qolIpv4ToIpAddr(l.ip), l.mac);
+    if (nm.length()) j += ",\"name\":\"" + jesc(nm) + "\"";
+    j += "}";
+  }
+  j += "]}";
+  web.send(200, "application/json", j);
+}
+
+// Index of an active lease identified by MAC ("aa:bb:..") or dotted IP, else -1.
+static int dhcpFindLeaseCtl() {
+  uint8_t mac[6];
+  String macS = web.arg("mac");
+  unsigned v[6];
+  if (macS.length() && sscanf(macS.c_str(), "%x:%x:%x:%x:%x:%x",
+          &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == 6) {
+    bool ok = true;
+    for (int i = 0; i < 6; i++) { if (v[i] > 255) { ok = false; break; } mac[i] = v[i]; }
+    if (ok) { int s = dhcpLeaseSlot(mac); if (s >= 0) return s; }
+  }
+  IPAddress ip;
+  String ipS = web.arg("ip");
+  if (ipS.length() && ip.fromString(ipS)) {
+    uint32_t be = ipToBE(ip), now = millis();
+    for (int i = 0; i < MAX_DHCP_LEASES; i++) {
+      DhcpLease& l = dhcpLeases[i];
+      if (!l.active) continue;
+      if (dhcpExpired(now, l.expires)) { l.active = false; continue; }
+      if (l.ip == be) return i;
+    }
+  }
+  return -1;
+}
+
+// POST /dhcp/lease  op=release|renew, mac= or ip=
+static void handleDhcpLeaseCtl() {
+  if (!checkAuth()) { requireAuth(); return; }
+  if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
+  int s = dhcpFindLeaseCtl();
+  if (s < 0) { web.send(404, "text/plain", "no such lease"); return; }
+  String op = web.arg("op");
+  if (op == "release") {
+    dhcpLeases[s].active = false;
+    web.send(200, "text/plain", "Lease released - client gets a fresh address on next renew");
+  } else if (op == "renew") {
+    dhcpLeases[s].expires = millis() + 86400000UL;
+    web.send(200, "text/plain", "Lease renewed for 24h");
+  } else {
+    web.send(400, "text/plain", "unknown op");
   }
 }
 
@@ -4957,6 +5049,8 @@ void setup() {
   web.on("/querystatsreset", HTTP_POST, handleQueryStatsReset);
   web.on("/settz", HTTP_POST, handleSetTz);
   web.on("/dhcp", handleDhcpToggle);
+  web.on("/dhcp/leases", handleDhcpLeases);
+  web.on("/dhcp/lease", HTTP_POST, handleDhcpLeaseCtl);
   web.on("/setstaticip", HTTP_POST, handleSetStaticIp);
   web.on("/setwifi", HTTP_POST, handleSetWifi);
 

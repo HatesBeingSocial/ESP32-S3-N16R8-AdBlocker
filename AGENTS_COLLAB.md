@@ -105,6 +105,18 @@ pio test -e native           # host unit tests for qol_util.h
 - `totalAllowed/Blocked/Rewritten`, `totalDomains` etc. in `stats.json`
   (`/stats.json`, `/api/stats`).
 
+### DHCP server (optional, off by default)
+- `handleDhcp()` answers DISCOVER/REQUEST on UDP 67; pool = device /24
+  `.100-.200`, lease 24 h, device offers itself as DNS+gateway.
+- `DhcpLease` RAM table (`MAX_DHCP_LEASES`=32): mac, BE ip, expires,
+  active, `hostname[33]` (cleaned option-12 via `dhcpHostClean`, also
+  feeds `dhcpAutoName` aliasing). REQUEST renews expiry; DISCOVER/REQUEST
+  refresh hostname.
+- Endpoints: `GET /dhcp/leases` → `{pool,leases:[{ip,mac,host,name?,left}]}`;
+  `POST /dhcp/lease` (`op=release|renew`, `mac=` or `ip=`). Toggle stays
+  `POST /dhcp`. Dashboard: `#dhcpWrap` table inside Settings → Network
+  addressing card, polls via the 3 s settings hook (`loadDhcp`).
+
 ### Web server & auth
 - `WebServer web` on :80. Captive-portal routes (`/`, `/wifiscan`,
   `/settxpower`, `/save-wifi`, portal redirect helpers) registered in
@@ -540,6 +552,16 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     Pause/Resume and Clear log into a right-aligned action group on that row.
     The toolbar remains non-wrapping and scrolls horizontally when the
     viewport cannot fit all controls.
+49. **DHCP lease table + controls (2026-12-24)** — Settings → Network
+    addressing now shows a router-style lease table when the DHCP server
+    is on: Device (alias name over DHCP hostname), IP, MAC, lease time
+    left, Renew/Release actions. Firmware: `DhcpLease` gained
+    `hostname[33]`; new `dhcpLeaseSlot()`/`dhcpHostClean()` helpers;
+    `GET /dhcp/leases` and `POST /dhcp/lease` (`op=release|renew`,
+    mac or ip). REQUEST now actually renews the 24 h expiry (previously
+    only DISCOVER created/kept leases). Verified: `dash_check.js`
+    regenerated, brace/paren balance clean, both `s3`/`s3-usb` envs
+    build. Not flashed (device offline).
 
 ## 5. Conventions & rules
 
