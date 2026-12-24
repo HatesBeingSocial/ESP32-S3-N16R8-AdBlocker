@@ -534,6 +534,12 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     persistence across reboot, wildcard specificity, exact precedence,
     alias-loop/conflict rejection, and cleanup. Native `pio test` could not
     run because this Windows host has no GCC/G++ compiler installed.
+48. **DNS Query Log heading and toolbar layout (2026-12-24)** — moved the
+    live entry count into a bracketed label beside the Query Log title.
+    Kept all filter controls in a left-aligned single-row group and moved
+    Pause/Resume and Clear log into a right-aligned action group on that row.
+    The toolbar remains non-wrapping and scrolls horizontally when the
+    viewport cannot fit all controls.
 
 ## 5. Conventions & rules
 

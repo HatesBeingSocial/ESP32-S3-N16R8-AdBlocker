@@ -79,6 +79,14 @@ input,select{background:var(--surface);border:1px solid var(--axis);border-radiu
 .factive{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent)}
 input[type=checkbox]{min-height:0;width:16px;height:16px;accent-color:var(--accent)}input[type=file]{border-style:dashed;max-width:100%}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.row>input:not([type=checkbox]){flex:1 1 160px}
+.dlbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;flex-wrap:nowrap;overflow-x:auto}
+.dlfilters{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.dlfilters>#dlSug{flex:1 1 200px;min-width:150px}
+.dlfilters>#dlCombo{flex:0 1 160px;min-width:120px}
+.dlfilters>#dlResult,.dlfilters>#dlDate{flex:0 0 auto}
+.dlfilters .dl-tz{flex:none}
+.dlactions{display:flex;align-items:center;gap:8px;flex:none}
+.dl-count{font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--muted);white-space:nowrap}
 .hint{color:var(--muted);font-size:12.5px;line-height:1.5}.ink2{color:var(--ink2)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2);margin:0 0 6px}
 .key{display:inline-flex;align-items:center;gap:6px}.sw{width:10px;height:10px;border-radius:3px;flex:none}.ln{width:14px;height:2px;border-radius:1px;flex:none}
@@ -180,15 +188,16 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 </div>
 </section>
 
-<section id=dnslog hidden><h2>DNS Query Log</h2><div class=card>
-<div class=row style=margin-top:0>
-<div class=combo id=dlSug style="flex:0 1 200px"><input id=dlFilter type=search placeholder="Filter domain, IP or result" aria-label="Filter query log" autocomplete=off><div id=dlSugList class=combo-list hidden></div></div>
-<div class=combo id=dlCombo style="flex:0 1 160px"><input id=dlClient placeholder="All clients" aria-label="Filter by client" autocomplete=off><div id=dlComboList class=combo-list hidden></div></div>
-<select id=dlResult aria-label="Filter by result" style="flex:0 0 auto"><option value="">All results<option value=allowed style="color:var(--good-ink)">Allowed<option value=blocked style="color:var(--bad-ink)">Blocked<option value=failed style="color:var(--warn-ink)">Failed<option value=rewritten style="color:var(--accent)">Rewritten</select>
-<span class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">UTC<select id=tzOff aria-label="Time zone"></select></span>
-<input id=dlDate type=date aria-label="Filter by date" style="flex:0 0 auto">
-<span class=hint id=dlInfo style="align-self:center"></span>
-<button id=dlPause class=warn style="margin-left:auto">Pause</button><button id=dlClear class=danger>Clear log</button></div>
+<section id=dnslog hidden><h2>DNS Query Log <span id=dlInfo class=dl-count aria-live=polite></span></h2><div class=card>
+<div class="dlbar row">
+<div class=dlfilters>
+<div class=combo id=dlSug><input id=dlFilter type=search placeholder="Filter domain, IP or result" aria-label="Filter query log" autocomplete=off><div id=dlSugList class=combo-list hidden></div></div>
+<div class=combo id=dlCombo><input id=dlClient placeholder="All clients" aria-label="Filter by client" autocomplete=off><div id=dlComboList class=combo-list hidden></div></div>
+<select id=dlResult aria-label="Filter by result"><option value="">All results<option value=allowed style="color:var(--good-ink)">Allowed<option value=blocked style="color:var(--bad-ink)">Blocked<option value=failed style="color:var(--warn-ink)">Failed<option value=rewritten style="color:var(--accent)">Rewritten</select>
+<span class="hint dl-tz" style="display:inline-flex;align-items:center;gap:6px;margin:0">UTC<select id=tzOff aria-label="Time zone"></select></span>
+<input id=dlDate type=date aria-label="Filter by date">
+</div>
+<div class=dlactions><button id=dlPause class=warn>Pause</button><button id=dlClear class=danger>Clear log</button></div></div>
 <div class=tw style="margin-top:10px"><table id=dlT><thead><tr><th>Date &amp;<br>Time</th><th>Client</th><th>Domain</th><th>Type</th><th>Result</th><th>Reason</th><th>Action</th></tr></thead><tbody></tbody></table></div>
 <div class=hint id=dlEmpty></div></div></section>
 
@@ -744,7 +753,7 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
  if(!dlData){tb.replaceChildren();$('dlInfo').textContent='';$('dlEmpty').textContent='';return}
  const f=dlFilter.toLowerCase(),rows=(dlData.e||[]).filter(e=>(!f||(e.d+' '+e.ip+' '+e.r).toLowerCase().includes(f))&&(!dlResult||e.r===dlResult)&&(!dlDate||dlDateOf(e)===dlDate)&&dlClientMatch(e));
  $('dlPause').textContent=dlData.on?'Pause':'Resume';
- $('dlInfo').textContent=(dlData.e||[]).length+' of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused');
+ $('dlInfo').textContent='['+(dlData.e||[]).length+' entries of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused')+']';
  tb.replaceChildren(...rows.map(e=>{const tr=el('tr'),tm=el('td',undefined,'mono'),ip=el('td',undefined,'mono'),dm=el('td',undefined,'mono'),qt=el('td',qtypeName(e.q),'mono'),rs=el('td'),ac=el('td');
   const[f1,f2]=fmtDlTime(e);tm.append(el('div',f1));if(f2)tm.append(el('div',f2,'ink2'));
   const nm=dlClientName(e.ip);if(nm){ip.append(el('div',nm,'hint'));ip.append(el('div',e.ip))}
