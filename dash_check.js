@@ -449,7 +449,7 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
  $('dlEmpty').textContent=rows.length?'':'No queries'+(f||dlClient.trim()||dlResult||dlDate?' match the filters':dlData.on?' yet':' (collection paused)')}
 async function loadDnsLog(){try{const r=await fetch('/dnslog',{cache:'no-store'});if(r.ok){dlData=await r.json();tzMin=dlData.tz||0;syncTzSel();syncDlClients();syncDlSug();renderDnsLog()}}catch(e){}}
 // DHCP lease table (settings > Network addressing) - router-style client list.
-const fmtLeft=s=>{s=Math.max(0,|0 s);const h=(s/3600)|0,m=((s%3600)/60)|0;return h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':'<1m'};
+const fmtLeft=s=>{s=Math.max(0,s|0);const h=(s/3600)|0,m=((s%3600)/60)|0;return h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':'<1m'};
 async function loadDhcp(){if(!last||!last.dhcp)return;
  try{const r=await fetch('/dhcp/leases',{cache:'no-store'});if(!r.ok)return;const d=await r.json();
   $('dhcpWrap').hidden=false;$('dhcpPool').textContent='Pool '+(d.pool||'—')+' · 24h leases';

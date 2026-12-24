@@ -153,7 +153,13 @@ balance gate used before builds):
 
 ```bash
 python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re.search(r'<script>(.*)</script>',h,re.S);open('dash_check.js','w',encoding='utf-8').write(m.group(1))"
+python -c "import esprima;esprima.parseScript(open('dash_check.js',encoding='utf-8').read());print('JS syntax OK')"
 ```
+
+Balance alone is NOT enough — a syntax error (e.g. `|0 s`) passes the
+brace/paren check but kills the whole `<script>` and the dashboard shows
+a black screen. Always run the esprima parse too (`pip install esprima`
+once per machine).
 
 ## 4. Implemented changes (chronological, latest last)
 
@@ -580,6 +586,10 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     `/dhcp.cfg` extended to `pool=`/`r=` lines (backward compatible).
     Verified: `dash_check.js` regenerated, balance clean, both envs build.
     Not flashed.
+51. **Black-screen fix (2026-12-24)** — `fmtLeft` had `Math.max(0,|0 s)`
+    (meant `s|0`): a JS syntax error that killed the whole dashboard
+    `<script>` → black page. Brace/paren balance passed; caught only by
+    esprima parse. §3 now documents the esprima check as mandatory.
 
 ## 5. Conventions & rules
 
