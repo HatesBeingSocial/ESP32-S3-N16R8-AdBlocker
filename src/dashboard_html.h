@@ -49,7 +49,7 @@ main{flex:1;min-width:0;padding:14px 20px 80px}
 section{padding-top:8px}
 h2{font-size:17px;margin:26px 0 12px;font-weight:600;letter-spacing:-.01em}h3{font-size:13.5px;margin:0 0 9px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);min-width:0}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-content:start}
 #networkCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
 .tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px}
 .tile .l{color:var(--ink2);font-size:12.5px;font-weight:500;letter-spacing:.02em}.tile .v{font-size:24px;font-weight:600;letter-spacing:-.01em;margin-top:3px;font-variant-numeric:tabular-nums}.tile .s{color:var(--muted);font-size:12.5px;line-height:1.4}
