@@ -590,6 +590,9 @@ once per machine).
     (meant `s|0`): a JS syntax error that killed the whole dashboard
     `<script>` → black page. Brace/paren balance passed; caught only by
     esprima parse. §3 now documents the esprima check as mandatory.
+    Verified: both firmware envs build; esprima parses `dash_check.js`;
+    flashed `s3` on COM4, live dashboard served the fixed source, and the
+    Device page rendered after login.
 
 ## 5. Conventions & rules
 
