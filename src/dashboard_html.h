@@ -166,50 +166,51 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
 @media (max-width:700px){#theme,#dnsflush,#reboot,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
 @media (max-width:768px){
-main{padding:12px 14px 60px;padding-left:16px}
+main{padding:10px 12px 50px}
 .card{padding:12px 14px}
 .grid{grid-template-columns:1fr}
-.tiles{grid-template-columns:repeat(2,1fr)}
-.hero{flex-direction:column;align-items:stretch;gap:12px}
-.ctl{align-items:stretch;flex-direction:row;justify-content:space-between}
-.row{flex-direction:column;align-items:stretch}
-.row>input:not([type=checkbox]),.row>select{width:100%}
-.dlbar{flex-direction:column;align-items:stretch;gap:10px}
-.dlfilters{flex-direction:column;align-items:stretch;gap:8px}
-.dlactions{justify-content:space-between}
+.tiles{grid-template-columns:repeat(2,1fr);gap:8px}
+.tile .v{font-size:20px}
+.tile .s{font-size:11.5px}
+.hero{flex-direction:column;align-items:stretch;gap:10px;padding:12px}
+.hero .big{font-size:32px}
+.hero .sub{font-size:13px}
+.ctl{align-items:stretch;flex-direction:column;gap:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-width:70px;padding:7px 10px;font-size:12.5px}
+.row{flex-direction:column;align-items:stretch;gap:8px;margin:8px 0}
+.row>input:not([type=checkbox]),.row>select{width:100%;flex:1 1 100%}
+.row button{width:100%}
+.dlbar{flex-direction:column;align-items:stretch;gap:8px}
+.dlfilters{flex-direction:column;align-items:stretch;gap:6px}
+.dlfilters>div,.dlfilters>select,.dlfilters>input{flex:1 1 100%;min-width:100%;width:100%}
+.dlactions{justify-content:space-between;gap:8px}
+.dlactions button{flex:1}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{font-size:12.5px;min-width:600px}
-th,td{padding:6px 8px}
-h2{font-size:16px;margin:20px 0 10px}
-h3{font-size:13px}
-#overview .hero .big{font-size:36px}
-#overview .tiles{grid-template-columns:repeat(3,1fr)}
-#overview .grid{grid-template-columns:1fr}
-#dnslog .dlfilters{gap:6px}
-#dnslog .dlfilters>div,.dlfilters>select,.dlfilters>input{flex:1 1 100%;min-width:100%}
-#qstats .row{flex-direction:column;align-items:stretch;gap:8px}
-#qstats .seg{flex-wrap:wrap}
-#lists .grid{grid-template-columns:1fr}
-#rewrites .row{flex-direction:column;align-items:stretch}
-#clients .row{flex-direction:column;align-items:stretch}
-#settings .grid{grid-template-columns:1fr}
-#settings .card{width:100%}
-#device .grid{grid-template-columns:1fr}
-#device .card{width:100%}
+table{font-size:12px;min-width:550px}
+th,td{padding:6px 6px}
+h2{font-size:15px;margin:18px 0 8px}
+h3{font-size:12.5px;margin-bottom:8px}
+.fld{gap:3px;font-size:12px}
+input,select{padding:6px 8px;min-height:32px;font-size:14px}
+button{padding:7px 10px;min-height:32px;font-size:13px}
 }
 @media (max-width:480px){
-.tiles{grid-template-columns:1fr}
-.hero .big{font-size:32px}
-.seg button{padding:6px 10px;font-size:12.5px}
-button{padding:7px 10px;font-size:13px}
-input,select{padding:6px 8px;font-size:14px}
-.brand{font-size:15px}
-.pill{font-size:11px;padding:3px 9px}
-main{padding:10px 12px 60px;padding-left:14px}
-#overview .tiles{grid-template-columns:1fr}
-#overview .hero .big{font-size:28px}
-h2{font-size:15px}
-h3{font-size:12.5px}
+.tiles{grid-template-columns:1fr;gap:8px}
+.hero .big{font-size:26px}
+.hero{padding:10px}
+.seg button{min-width:60px;padding:6px 8px;font-size:12px}
+button{padding:6px 8px;min-height:30px;font-size:12.5px}
+input,select{padding:5px 7px;min-height:30px;font-size:13px}
+.brand{font-size:14px}
+.pill{font-size:10.5px;padding:3px 8px}
+main{padding:8px 10px 40px}
+.card{padding:10px 12px}
+h2{font-size:14px}
+h3{font-size:12px}
+.table-responsive{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{min-width:500px}
+th,td{padding:5px 5px}
 }
 @media (prefers-reduced-motion:no-preference){.meter i,.stack>i{transition:flex-grow .4s,width .4s}}
 </style></head><body data-auth=wait>
