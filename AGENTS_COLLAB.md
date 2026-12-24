@@ -156,9 +156,13 @@ JS conventions: `const $=id=>...`, `el(tag,text,class)`, `api(path,data)`
 per-section (`dl*`, `qs*`, `c*`). Sections lazy-load on tab switch
 (`loadDnsLog`, `loadQStats`); dnslog+qstats re-poll every 3 s while open.
 
-**Responsive**: Sidebar collapses to horizontal scrollable row on
-<768px width. Main content uses `min-height: calc(100vh - 64px)` to
-ensure sidebar reaches viewport bottom on all pages.
+**Responsive**: Desktop (≥768px): fixed sidebar (200px) + main content.
+Mobile (<768px): collapsible hamburger sidebar (overlay with backdrop,
+auto-close on navigation/backdrop click, body scroll lock). Breakpoints:
+- **768px**: reduced padding (10px/12px), tiles 2-column, hero 32px,
+  buttons/inputs 32px min-height, tables 12px font min-width 550px
+- **480px**: tiles 1-column, hero 26px, buttons/inputs 30px min-height,
+  main padding 8px/10px, tables min-width 500px, tighter typography
 
 **After ANY `<script>` edit, regenerate the check file** (brace/paren
 balance gate used before builds):
@@ -616,6 +620,18 @@ once per machine).
     breakpoints ensure proper mobile/tablet layout. Verified: both envs
     build, `dash_check.js` regenerated.
     Not flashed.
+53. **Mobile layout spacing & proportions (2026-12-24)** — refined mobile
+    breakpoints for better proportions across all pages:
+    - **768px**: reduced main padding to 10px/12px, card padding 12px/14px,
+      tiles gap 8px with smaller values (20px), hero 32px with tighter gaps,
+      buttons/inputs 32px min-height, tables 12px font min-width 550px,
+      form fields 12px, consistent 8px gaps in rows
+    - **480px**: tiles 1-column, hero 26px, buttons/inputs 30px min-height,
+      main padding 8px/10px, cards 10px/12px, typography h2 14px/h3 12px,
+      tables min-width 500px with tighter cell padding
+    - Removed page-specific overrides in favor of consistent global rules
+    Verified: `dash_check.js` regenerated, brace/paren balance clean,
+    both envs build, flashed to COM4.
 51. **Black-screen fix (2026-12-24)** — `fmtLeft` had `Math.max(0,|0 s)`
     (meant `s|0`): a JS syntax error that killed the whole dashboard
     `<script>` → black page. Brace/paren balance passed; caught only by
