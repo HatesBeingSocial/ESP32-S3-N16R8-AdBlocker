@@ -593,6 +593,17 @@ once per machine).
     Verified: both firmware envs build; esprima parses `dash_check.js`;
     flashed `s3` on COM4, live dashboard served the fixed source, and the
     Device page rendered after login.
+52. **Overview chart → Top queries (2026-12-24)** — replaced the
+    per-minute rate chart card (beside "How queries were answered") with
+    a Pi-hole-style "Top queries" card: top 10 domains by total hits
+    (a+b+f+w) from `/querystats`, horizontal accent bars + counts,
+    per-outcome breakdown on hover (`title`). Removed `drawChart`,
+    `chartPts`, qChart/qLegend markup and its key/resize handlers;
+    `rates()`/`spark()` stay (tile sparklines + per-min tile values).
+    `loadTopQ()` polls on the 3 s overview hook + tab switch. Helpers
+    `key`/`timeTicks`/`niceMax`/`hhmm` and `.chart`/`.legend`/`#tip` CSS
+    are now unused but left in place. Verified: esprima OK, both envs
+    build. Not flashed.
 
 ## 5. Conventions & rules
 

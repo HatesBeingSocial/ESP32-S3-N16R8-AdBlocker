@@ -97,6 +97,11 @@ input[type=checkbox]{min-height:0;width:16px;height:16px;accent-color:var(--acce
 #tip .t{color:var(--muted);margin-bottom:2px;font-size:11.5px}
 .stack{display:flex;gap:2px;height:14px;margin:6px 0 12px}.stack>i{display:block;min-width:2px}.stack>i:first-child{border-radius:4px 0 0 4px}.stack>i:last-child{border-radius:0 4px 4px 0}.stack>i:only-child{border-radius:4px}
 .blist{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 10px;align-items:center;font-size:13.5px}.blist .n{text-align:right;font-variant-numeric:tabular-nums}.blist .p{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;min-width:3.2em}
+.tqrow{display:grid;grid-template-columns:minmax(0,32%) 1fr auto;gap:4px 10px;align-items:center;font-size:13px;padding:3px 0}
+.tqname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tqtrack{height:9px;background:var(--raised);border-radius:5px;overflow:hidden}
+.tqtrack>i{display:block;height:100%;min-width:2px;background:var(--accent);border-radius:5px}
+.tqn{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2);min-width:3.5em}
 table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
 th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}tr:last-child td{border-bottom:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .tw{overflow-x:auto}#rwT td:nth-child(3){white-space:nowrap}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12.5px}
@@ -169,8 +174,8 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=tiles id=tiles></div>
 <div class=grid style="margin-top:12px;align-items:start">
 <div class=card><h3>How queries were answered</h3><div class=hint>Since boot</div><div class=stack id=ansBar></div><div class=blist id=ansList></div></div>
-<div class=card><h3>Queries per minute</h3><div class=legend id=qLegend></div><div class=chart id=qChart tabindex=0 role=img aria-label="Queries per minute, allowed and blocked"><div id=tip></div></div>
-<div class=hint>Live, from this browser's view since the page opened (last 30 min). Counters restart when the device reboots.</div></div>
+<div class=card><h3>Top queries</h3><div class=hint>Since boot · busiest domains</div><div id=topQ></div>
+<div class=hint>Busiest domains by query count. Counters restart when the device reboots.</div></div>
 <div class=card><h3>Device Diagnostics</h3>
 <div class=devsec>Hardware</div>
 <div class=devrow><div class=devlab>Temperature<b id=tmpV>–</b></div><div class=meter style="margin:4px 0"><i id=tmpB></i></div></div>
@@ -400,7 +405,7 @@ function showSec(id,save){if(!sections.some(s=>s.id===id))id='overview';curSec=i
  navLinks.forEach(a=>a.classList.toggle('on',a.hash==='#'+id));
  if(save!==false){try{localStorage.setItem('ab.tab',id)}catch(e){}}
  scrollTo(0,0);if(last)render(last);
- if(id==='dnslog')loadDnsLog();else if(id==='qstats')loadQStats()}
+ if(id==='dnslog')loadDnsLog();else if(id==='qstats')loadQStats();else if(id==='overview')loadTopQ()}
 navLinks.forEach(a=>a.addEventListener('click',()=>showSec(a.hash.slice(1))));
 addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(sections.some(s=>s.id===id))showSec(id)});
 // Deferred: `last`/`render` are declared later in this script - calling
@@ -432,33 +437,6 @@ function spark(svg,vals,color){svg.replaceChildren();if(vals.length<2)return;con
  const pts=vals.map((v,i)=>[i*w/(vals.length-1),h-2-(h-4)*(v-mn)/((mx-mn)||1)]);
  sv('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:color,'stroke-width':1.5,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'},svg);
  const l=pts[pts.length-1];sv('circle',{cx:l[0],cy:l[1],r:2.5,fill:color},svg)}
-
-let chartPts=[],hover=-1;
-function drawChart(){const box=$('qChart'),tip=$('tip');[...box.children].forEach(c=>{if(c!==tip)c.remove()});
- const pts=chartPts;if(pts.length<2){box.prepend(el('div','Collecting data… the chart fills in while this page stays open.','empty'));tip.style.display='none';return}
- const W=Math.max(260,box.clientWidth),H=190,L=34,R=8,T=8,B=22,iw=W-L-R,ih=H-T-B;
- const t0=pts[0].t,t1=pts[pts.length-1].t,span=Math.max(t1-t0,1),ymax=niceMax(Math.max(...pts.map(p=>Math.max(p.a,p.b))));
- const x=t=>L+iw*(t-t0)/span,y=v=>T+ih-ih*v/ymax;
- const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,height:H});
- for(let i=0;i<=4;i++){const v=ymax*i/4,yy=y(v);sv('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:i?'var(--line)':'var(--axis)','stroke-width':1},svg);
-  const tx=sv('text',{x:L-6,y:yy+4,'text-anchor':'end','font-size':11,fill:'var(--muted)'},svg);tx.textContent=compact(Math.round(v*10)/10)}
- const tk=timeTicks(t0,t1,Math.min(6,Math.max(2,Math.floor(iw/80))));for(const t of tk.ticks){const xx=x(t),tx=sv('text',{x:xx,y:H-5,'text-anchor':xx<L+30?'start':xx>W-R-30?'end':'middle','font-size':11,fill:'var(--muted)'},svg);tx.textContent=hhmm(t,tk.step<60000)}
- const path=k=>pts.map((p,i)=>(i?'L':'M')+x(p.t).toFixed(1)+' '+y(p[k]).toFixed(1)).join('');
- sv('path',{d:path('a')+'L'+x(t1)+' '+y(0)+'L'+x(t0)+' '+y(0)+'Z',fill:'var(--s-allowed)','fill-opacity':.1},svg);
- for(const [k,c] of [['a','var(--s-allowed)'],['b','var(--s-blocked)']]){sv('path',{d:path(k),fill:'none',stroke:c,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},svg);
-  const p=pts[pts.length-1];sv('circle',{cx:x(p.t),cy:y(p[k]),r:4,fill:c,stroke:'var(--surface)','stroke-width':2},svg)}
- const g=sv('g',{},svg),hit=sv('rect',{x:L,y:T,width:iw,height:ih,fill:'transparent'},svg);
- function show(i){g.replaceChildren();if(i<0||i>=pts.length){tip.style.display='none';return}const p=pts[i],xx=x(p.t);
-  sv('line',{x1:xx,x2:xx,y1:T,y2:T+ih,stroke:'var(--axis)','stroke-width':1},g);
-  for(const [k,c] of [['a','var(--s-allowed)'],['b','var(--s-blocked)']])sv('circle',{cx:xx,cy:y(p[k]),r:4,fill:c,stroke:'var(--surface)','stroke-width':2},g);
-  tip.replaceChildren(el('div',hhmm(p.t,1),'t'),key('var(--s-allowed)','allowed',Math.round(p.a)+'/min'),el('br'),key('var(--s-blocked)','blocked',Math.round(p.b)+'/min'));
-  tip.style.display='block';const sx=box.clientWidth/W,left=xx*sx;tip.style.top='4px';tip.style.left=(left>box.clientWidth/2?left-tip.offsetWidth-12:left+12)+'px'}
- function at(ev){const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width;let best=0;for(let i=1;i<pts.length;i++)if(Math.abs(x(pts[i].t)-px)<Math.abs(x(pts[best].t)-px))best=i;return best}
- hit.onpointermove=ev=>{hover=at(ev);show(hover)};hit.onpointerdown=hit.onpointermove;hit.onpointerleave=()=>{hover=-1;show(-1)};
- box._show=show;box.prepend(svg);if(hover>=0)show(Math.min(hover,pts.length-1))}
-$('qChart').onkeydown=e=>{if(!chartPts.length)return;if(e.key==='ArrowLeft')hover=Math.max(0,(hover<0?chartPts.length:hover)-1);else if(e.key==='ArrowRight')hover=Math.min(chartPts.length-1,hover+1);else if(e.key==='Escape')hover=-1;else return;e.preventDefault();$('qChart')._show&&$('qChart')._show(hover)};
-$('qChart').onblur=()=>{hover=-1;$('qChart')._show&&$('qChart')._show(-1)};
-let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(drawChart,150)});
 
 function tile(label,value,sub,trend,color){const c=el('div',undefined,'card tile');c.append(el('div',label,'l'),el('div',value,'v'));if(sub)c.append(el('div',sub,'s'));
  if(trend){const s=sv('svg',{'aria-hidden':'true'});spark(s,trend,color);c.append(s)}return c}
@@ -524,7 +502,7 @@ function render(s){const d=s.dns,bl=s.blocklist;
  const bs=$('blkState');bs.className='badge solid is-'+(s.blocking?'good':s.resumeIn?'warn':'bad');bs.textContent=s.blocking?'Blocking is on':(s.resumeIn?'Paused, resumes in '+Math.ceil(s.resumeIn/60)+' min':'Paused until you resume');
  $('resume').hidden=s.blocking;
  // Tiles
- const r=rates();chartPts=r;const qr=r.slice(-24).map(p=>p.a+p.b),br=r.slice(-24).map(p=>p.b);
+ const r=rates();const qr=r.slice(-24).map(p=>p.a+p.b),br=r.slice(-24).map(p=>p.b);
  const lastRate=r.length?Math.round(r[r.length-1].a+r[r.length-1].b):null;
  const rw=s.rewrites,rwLive=rw.items.filter(x=>!x.wait),rwExp=rwLive.filter(x=>!x.forever),rwNext=rwExp.length?Math.min(...rwExp.map(x=>x.s)):0;
  const bm=s.bloomsz||0,bmPsram=/PSRAM/.test(s.bloomTxt||'');
@@ -536,8 +514,6 @@ function render(s){const d=s.dns,bl=s.blocklist;
   tile('Blocklist',compact(bl.entries),'domains on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')),
   tile('Bloom filter',bm?bmTxt:'off',bm?((bmPsram?'PSRAM':'SRAM')+' pre-filter · fpr '+(s.bloomFpr*100).toFixed(1)+'%'):'lookups check flash directly'),
   tile('Clients',fmt(s.clients.length),s.clients.filter(c=>c.banned).length+' banned'));
- // Chart legend + chart
- const lp=r[r.length-1];$('qLegend').replaceChildren(key('var(--s-allowed)','allowed',lp?Math.round(lp.a)+'/min':'–',1),key('var(--s-blocked)','blocked',lp?Math.round(lp.b)+'/min':'–',1));drawChart();
  // Answer breakdown (part of whole). Forwarded lookups that later failed also count as SERVFAIL.
  const parts=[['Blocked',d.blocked,'--s-blocked'],['Cache',d.cacheHits,'--s-cache'],['Forwarded',d.forwarded,'--s-fwd'],['Local',d.local,'--s-local']];
  parts.push(['Other (errors, dropped)',Math.max(0,d.queries-parts.reduce((a,p)=>a+p[1],0)),'--s-other']);
@@ -781,6 +757,16 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
   tr.append(tm,ip,dm,qt,rs,ac,ac2);return tr}));
  $('dlEmpty').textContent=rows.length?'':'No queries'+(f||dlClient.trim()||dlResult||dlDate?' match the filters':dlData.on?' yet':' (collection paused)')}
 async function loadDnsLog(){try{const r=await fetch('/dnslog',{cache:'no-store'});if(r.ok){dlData=await r.json();tzMin=dlData.tz||0;syncTzSel();syncDlClients();syncDlSug();renderDnsLog()}}catch(e){}}
+// Top queries card (overview) - busiest domains by total hits, Pi-hole style.
+async function loadTopQ(){try{const r=await fetch('/querystats',{cache:'no-store'});if(!r.ok)return;const d=await r.json();
+ const rows=(d.e||[]).map(x=>({d:x.d,n:(x.a||0)+(x.b||0)+(x.f||0)+(x.w||0),a:x.a||0,b:x.b||0,f:x.f||0,w:x.w||0})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,10);
+ const tb=$('topQ');tb.replaceChildren();
+ if(!rows.length){tb.append(el('div','No queries yet.','empty'));return}
+ const mx=Math.max(1,...rows.map(x=>x.n));
+ for(const x of rows){const row=el('div',undefined,'tqrow'),trk=el('span',undefined,'tqtrack'),bar=el('i');
+  bar.style.width=Math.max(1.5,x.n/mx*100)+'%';trk.append(bar);
+  const n=el('span',fmt(x.n),'tqn');n.title=x.a+' allowed · '+x.b+' blocked · '+x.f+' failed'+(x.w?' · '+x.w+' rewritten':'');
+  row.append(el('span',x.d,'tqname'),trk,n);tb.append(row)}}catch(e){}}
 // DHCP lease table (settings > Network addressing) - router-style client list.
 const fmtLeft=s=>{s=Math.max(0,s|0);const h=(s/3600)|0,m=((s%3600)/60)|0;return h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':'<1m'};
 async function loadDhcp(){if(!last||!last.dhcp)return;
@@ -858,7 +844,7 @@ $('sigReq').onclick=()=>api('/sigrequire');
 $('factory').onclick=()=>{if(confirm('FACTORY RESET?\n\nThis erases Wi-Fi credentials, the dashboard login, all settings, rules, bans and aliases, then reboots into the setup portal. The blocklist is kept.'))api('/factoryreset',{confirm:'FACTORY RESET'})};
 
 load();setInterval(()=>{if(document.body.dataset.auth!=='out')load()},4000);
-setInterval(()=>{if(document.body.dataset.auth==='out')return;if(curSec==='dnslog')loadDnsLog();else if(curSec==='qstats')loadQStats();else if(curSec==='settings'&&last&&last.dhcp)loadDhcp()},3000);
+setInterval(()=>{if(document.body.dataset.auth==='out')return;if(curSec==='dnslog')loadDnsLog();else if(curSec==='qstats')loadQStats();else if(curSec==='overview')loadTopQ();else if(curSec==='settings'&&last&&last.dhcp)loadDhcp()},3000);
 </script></body></html>)HTML";
 
 }  // namespace dashboard_page
