@@ -171,4 +171,38 @@ static inline int qolValidDomain(const char* s, size_t maxLen) {
 
 #ifdef __cplusplus
 }
+
+template <typename DomainAt>
+static inline int qolSortedHashDomainContains(const uint64_t* hashes, size_t count,
+                                              uint64_t hash, const char* domain,
+                                              size_t domainLen, DomainAt domainAt) {
+  size_t lo = 0, hi = count;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2;
+    if (hashes[mid] < hash) lo = mid + 1;
+    else hi = mid;
+  }
+  for (size_t i = lo; i < count && hashes[i] == hash; i++) {
+    const char* stored = domainAt(i);
+    if (strlen(stored) == domainLen && memcmp(stored, domain, domainLen) == 0) return 1;
+  }
+  return 0;
+}
+
+template <typename MatchSuffix>
+static inline int qolDomainSuffixWalk(const char* domain, size_t domainLen,
+                                     MatchSuffix matchSuffix) {
+  const char* suffix = domain;
+  size_t remaining = domainLen;
+  while (remaining > 0) {
+    if (matchSuffix(suffix, remaining)) return 1;
+    const char* dot = (const char*)memchr(suffix, '.', remaining);
+    if (!dot) break;
+    size_t consumed = (size_t)(dot - suffix) + 1;
+    remaining -= consumed;
+    suffix = dot + 1;
+    if (!memchr(suffix, '.', remaining)) break;
+  }
+  return 0;
+}
 #endif

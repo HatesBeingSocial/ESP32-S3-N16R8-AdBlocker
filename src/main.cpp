@@ -76,6 +76,7 @@
 #include "mbedtls/version.h"
 #include <ArduinoJson.h>
 #include <time.h>
+#include <errno.h>
 #include <strings.h>
 #include "secrets.h"
 #include "dashboard_html.h"
@@ -622,6 +623,28 @@ static bool inFlashCached(uint64_t h) {
 String customDom[MAX_CUSTOM];
 uint64_t customHash[MAX_CUSTOM];  // kept sorted
 int numCustom = 0;
+enum DomainRuleResult : uint8_t {
+  RULE_OK, RULE_INVALID, RULE_DUPLICATE, RULE_FULL, RULE_NOT_FOUND, RULE_SAVE_FAILED
+};
+
+static String normalizeRuleDomain(String d) {
+  d.trim(); d.toLowerCase();
+  if (d.startsWith("www.")) d = d.substring(4);
+  return d;
+}
+static bool saveDomainList(const char* path, const String* domains, int count) {
+  String tmp = String(path) + ".tmp";
+  File f = LittleFS.open(tmp, "w");
+  if (!f) return false;
+  for (int i = 0; i < count; i++) f.println(domains[i]);
+  bool ok = !f.getWriteError();
+  f.close();
+  if (!ok || !LittleFS.rename(tmp, path)) {
+    LittleFS.remove(tmp);
+    return false;
+  }
+  return true;
+}
 
 static void sortCustom() {
   for (int i = 1; i < numCustom; i++) {
@@ -631,15 +654,9 @@ static void sortCustom() {
     customHash[j+1] = h; customDom[j+1] = d;
   }
 }
-static bool inCustom(uint64_t h) {
-  int lo = 0, hi = numCustom - 1;
-  while (lo <= hi) {
-    int mid = (lo + hi) >> 1;
-    if (customHash[mid] < h) lo = mid + 1;
-    else if (customHash[mid] > h) hi = mid - 1;
-    else return true;
-  }
-  return false;
+static bool inCustom(const char* domain, size_t len) {
+  return qolSortedHashDomainContains(customHash, (size_t)numCustom, fnv40(domain, len),
+      domain, len, [](size_t i) { return customDom[i].c_str(); });
 }
 
 // ---- isBlocked: check domain + parent suffixes, bloom-pre-filtered ----
@@ -659,7 +676,7 @@ static bool isBlocked(const char* domain, size_t dlen, uint8_t* why = nullptr) {
     else bloomMisses++;
     // Custom domains are NOT in the bloom filter - they must be checked
     // unconditionally, otherwise a custom block is silently ignored.
-    if (inCustom(h40)) { if (why) *why = 1; return true; }
+    if (inCustom(p, remaining)) { if (why) *why = 1; return true; }
     if (checkFlash && inFlashCached(h40)) { if (why) *why = 2; return true; }
     const char* dot = (const char*)memchr(p, '.', remaining);
     if (!dot) break;
@@ -677,8 +694,11 @@ static void loadCustom() {
   File f = LittleFS.open("/custom.txt", "r");
   if (!f) return;
   while (f.available() && numCustom < MAX_CUSTOM) {
-    String l = f.readStringUntil('\n'); l.trim(); l.toLowerCase();
-    if (l.length() && l.indexOf('.') > 0) {
+    String l = normalizeRuleDomain(f.readStringUntil('\n'));
+    if (qolValidDomain(l.c_str(), QOL_DOMAIN_MAX)) {
+      bool duplicate = false;
+      for (int i = 0; i < numCustom; i++) if (customDom[i] == l) { duplicate = true; break; }
+      if (duplicate) continue;
       customDom[numCustom] = l;
       customHash[numCustom] = fnv40(l.c_str(), l.length());
       numCustom++;
@@ -687,36 +707,34 @@ static void loadCustom() {
   f.close();
   sortCustom();
 }
-static void saveCustom() {
-  File f = LittleFS.open("/custom.txt", "w");
-  if (!f) return;
-  for (int i = 0; i < numCustom; i++) f.println(customDom[i]);
-  f.close();
-}
-static bool addCustom(String d) {
-  d.trim(); d.toLowerCase();
-  if (d.startsWith("www.")) d = d.substring(4);
-  // Same rules as the dashboard/API boundary - keeps junk like ".hidden.com"
-  // or 5000-char strings out of custom.txt and the RAM table.
-  if (!qolValidDomain(d.c_str(), QOL_DOMAIN_MAX)) return false;
-  if (numCustom >= MAX_CUSTOM) return false;
-  for (int i = 0; i < numCustom; i++) if (customDom[i] == d) return false;
+static DomainRuleResult addCustom(String d) {
+  d = normalizeRuleDomain(d);
+  if (!qolValidDomain(d.c_str(), QOL_DOMAIN_MAX)) return RULE_INVALID;
+  if (numCustom >= MAX_CUSTOM) return RULE_FULL;
+  for (int i = 0; i < numCustom; i++) if (customDom[i] == d) return RULE_DUPLICATE;
   customDom[numCustom] = d;
   customHash[numCustom] = fnv40(d.c_str(), d.length());
   numCustom++;
   sortCustom();
-  saveCustom();
-  return true;
+  if (!saveDomainList("/custom.txt", customDom, numCustom)) {
+    loadCustom();
+    return RULE_SAVE_FAILED;
+  }
+  return RULE_OK;
 }
-static void removeCustom(String d) {
-  d.trim(); d.toLowerCase();
-  if (d.startsWith("www.")) d = d.substring(4);
+static DomainRuleResult removeCustom(String d) {
+  d = normalizeRuleDomain(d);
+  if (!qolValidDomain(d.c_str(), QOL_DOMAIN_MAX)) return RULE_INVALID;
   for (int i = 0; i < numCustom; i++) if (customDom[i] == d) {
     for (int j = i; j < numCustom - 1; j++) { customDom[j] = customDom[j+1]; customHash[j] = customHash[j+1]; }
     numCustom--;
-    saveCustom();
-    return;
+    if (!saveDomainList("/custom.txt", customDom, numCustom)) {
+      loadCustom();
+      return RULE_SAVE_FAILED;
+    }
+    return RULE_OK;
   }
+  return RULE_NOT_FOUND;
 }
 
 // ---- allowed domains (whitelist - overrides blocklist + custom blocks) ----
@@ -734,39 +752,27 @@ static void sortAllow() {
     allowHash[j+1] = h; allowDom[j+1] = d;
   }
 }
-static bool inAllowHash(uint64_t h) {
-  int lo = 0, hi = numAllow - 1;
-  while (lo <= hi) {
-    int mid = (lo + hi) >> 1;
-    if (allowHash[mid] < h) lo = mid + 1;
-    else if (allowHash[mid] > h) hi = mid - 1;
-    else return true;
-  }
-  return false;
+static bool inAllowHash(const char* domain, size_t len) {
+  return qolSortedHashDomainContains(allowHash, (size_t)numAllow, fnv40(domain, len),
+      domain, len, [](size_t i) { return allowDom[i].c_str(); });
 }
 // Walk the domain and its parent suffixes like isBlocked(), but consult the
 // allowlist. Stops before the bare TLD for the same reason.
 static bool inAllowlist(const char* domain, size_t dlen) {
-  const char* p = domain;
-  size_t remaining = dlen;
-  while (remaining > 0) {
-    if (inAllowHash(fnv40(p, remaining))) return true;
-    const char* dot = (const char*)memchr(p, '.', remaining);
-    if (!dot) break;
-    size_t consumed = (size_t)(dot - p) + 1;
-    remaining -= consumed;
-    p = dot + 1;
-    if (!memchr(p, '.', remaining)) break;
-  }
-  return false;
+  return qolDomainSuffixWalk(domain, dlen, [](const char* suffix, size_t len) {
+    return inAllowHash(suffix, len);
+  });
 }
 static void loadAllow() {
   numAllow = 0;
   File f = LittleFS.open("/allow.txt", "r");
   if (!f) return;
   while (f.available() && numAllow < MAX_CUSTOM) {
-    String l = f.readStringUntil('\n'); l.trim(); l.toLowerCase();
-    if (l.length() && l.indexOf('.') > 0) {
+    String l = normalizeRuleDomain(f.readStringUntil('\n'));
+    if (qolValidDomain(l.c_str(), QOL_DOMAIN_MAX)) {
+      bool duplicate = false;
+      for (int i = 0; i < numAllow; i++) if (allowDom[i] == l) { duplicate = true; break; }
+      if (duplicate) continue;
       allowDom[numAllow] = l;
       allowHash[numAllow] = fnv40(l.c_str(), l.length());
       numAllow++;
@@ -775,34 +781,34 @@ static void loadAllow() {
   f.close();
   sortAllow();
 }
-static void saveAllow() {
-  File f = LittleFS.open("/allow.txt", "w");
-  if (!f) return;
-  for (int i = 0; i < numAllow; i++) f.println(allowDom[i]);
-  f.close();
-}
-static bool addAllow(String d) {
-  d.trim(); d.toLowerCase();
-  if (d.startsWith("www.")) d = d.substring(4);
-  if (!qolValidDomain(d.c_str(), QOL_DOMAIN_MAX)) return false;
-  if (numAllow >= MAX_CUSTOM) return false;
-  for (int i = 0; i < numAllow; i++) if (allowDom[i] == d) return false;
+static DomainRuleResult addAllow(String d) {
+  d = normalizeRuleDomain(d);
+  if (!qolValidDomain(d.c_str(), QOL_DOMAIN_MAX)) return RULE_INVALID;
+  if (numAllow >= MAX_CUSTOM) return RULE_FULL;
+  for (int i = 0; i < numAllow; i++) if (allowDom[i] == d) return RULE_DUPLICATE;
   allowDom[numAllow] = d;
   allowHash[numAllow] = fnv40(d.c_str(), d.length());
   numAllow++;
   sortAllow();
-  saveAllow();
-  return true;
+  if (!saveDomainList("/allow.txt", allowDom, numAllow)) {
+    loadAllow();
+    return RULE_SAVE_FAILED;
+  }
+  return RULE_OK;
 }
-static void removeAllow(String d) {
-  d.trim(); d.toLowerCase();
-  if (d.startsWith("www.")) d = d.substring(4);
+static DomainRuleResult removeAllow(String d) {
+  d = normalizeRuleDomain(d);
+  if (!qolValidDomain(d.c_str(), QOL_DOMAIN_MAX)) return RULE_INVALID;
   for (int i = 0; i < numAllow; i++) if (allowDom[i] == d) {
     for (int j = i; j < numAllow - 1; j++) { allowDom[j] = allowDom[j+1]; allowHash[j] = allowHash[j+1]; }
     numAllow--;
-    saveAllow();
-    return;
+    if (!saveDomainList("/allow.txt", allowDom, numAllow)) {
+      loadAllow();
+      return RULE_SAVE_FAILED;
+    }
+    return RULE_OK;
   }
+  return RULE_NOT_FOUND;
 }
 
 // ---- banned IPs (decoupled from client table) ----
@@ -1076,15 +1082,24 @@ static void rewriteLoad() {
     int a = line.indexOf('\t'), b = line.indexOf('\t', a + 1);
     if (a <= 0 || b <= a + 1) continue;
     String rawDomain = line.substring(0, a), rawTarget = line.substring(a + 1, b);
-    int64_t expiry = strtoll(line.substring(b + 1).c_str(), nullptr, 10);
+    String rawExpiry = line.substring(b + 1); rawExpiry.trim();
+    if (!rawExpiry.length()) continue;
+    errno = 0;
+    char* end = nullptr;
+    long long parsedExpiry = strtoll(rawExpiry.c_str(), &end, 10);
+    if (errno == ERANGE || end == rawExpiry.c_str() || *end != 0 || parsedExpiry < 0) continue;
+    int64_t expiry = (int64_t)parsedExpiry;
     RewriteEntry e = {};
-    if (expiry < 0 || !rewriteNameValid(rawDomain.c_str(), e.domain, sizeof(e.domain), true, e.wildcard, e.domainLen) ||
+    if (!rewriteNameValid(rawDomain.c_str(), e.domain, sizeof(e.domain), true, e.wildcard, e.domainLen) ||
         !rewriteParseTarget(rawTarget.c_str(), e.kind, e.target, e.address, e.targetLen)) continue;
     e.expiresUnix = expiry; e.pending = true;
-    bool duplicate = false;
-    for (int i = 0; i < numRewrites; i++)
-      if (rewriteKeyEqual(rewrites[i], e.domain, e.wildcard) && rewrites[i].kind == e.kind) duplicate = true;
-    if (!duplicate) rewrites[numRewrites++] = e;
+    bool duplicate = false, conflict = false;
+    for (int i = 0; i < numRewrites; i++) {
+      if (!rewriteKeyEqual(rewrites[i], e.domain, e.wildcard)) continue;
+      if (rewrites[i].kind == e.kind) duplicate = true;
+      if ((rewrites[i].kind == RW_ALIAS) != (e.kind == RW_ALIAS)) conflict = true;
+    }
+    if (!duplicate && !conflict) rewrites[numRewrites++] = e;
   }
   f.close();
 }
@@ -2465,37 +2480,43 @@ static void handleAddBlock() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
-  String d = web.arg("d");
-  if (!qolValidDomain(d.c_str(), QOL_DOMAIN_MAX)) {
-    web.send(400, "text/plain", "not a valid domain name"); return;
-  }
-  addCustom(d);
-  web.send(200, "text/plain", "ok");
+  DomainRuleResult result = addCustom(web.arg("d"));
+  if (result == RULE_OK) { web.send(200, "text/plain", "block rule added"); return; }
+  if (result == RULE_INVALID) web.send(400, "text/plain", "not a valid domain name");
+  else if (result == RULE_DUPLICATE) web.send(409, "text/plain", "domain is already blocked");
+  else if (result == RULE_FULL) web.send(507, "text/plain", "blacklist is full (200 domains)");
+  else web.send(500, "text/plain", "could not save blacklist to flash");
 }
 static void handleUnblock() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
-  removeCustom(web.arg("d"));
-  web.send(200, "text/plain", "ok");
+  DomainRuleResult result = removeCustom(web.arg("d"));
+  if (result == RULE_OK) web.send(200, "text/plain", "block rule removed");
+  else if (result == RULE_INVALID) web.send(400, "text/plain", "not a valid domain name");
+  else if (result == RULE_NOT_FOUND) web.send(404, "text/plain", "no such blacklist rule");
+  else web.send(500, "text/plain", "could not save blacklist to flash");
 }
 static void handleAllowAdd() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
-  String d = web.arg("d");
-  if (!qolValidDomain(d.c_str(), QOL_DOMAIN_MAX)) {
-    web.send(400, "text/plain", "not a valid domain name"); return;
-  }
-  if (!addAllow(d)) { web.send(400, "text/plain", "invalid, duplicate, or list full"); return; }
-  web.send(200, "text/plain", "ok");
+  DomainRuleResult result = addAllow(web.arg("d"));
+  if (result == RULE_OK) { web.send(200, "text/plain", "allow rule added"); return; }
+  if (result == RULE_INVALID) web.send(400, "text/plain", "not a valid domain name");
+  else if (result == RULE_DUPLICATE) web.send(409, "text/plain", "domain is already allowed");
+  else if (result == RULE_FULL) web.send(507, "text/plain", "whitelist is full (200 domains)");
+  else web.send(500, "text/plain", "could not save whitelist to flash");
 }
 static void handleAllowDel() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
-  removeAllow(web.arg("d"));
-  web.send(200, "text/plain", "ok");
+  DomainRuleResult result = removeAllow(web.arg("d"));
+  if (result == RULE_OK) web.send(200, "text/plain", "allow rule removed");
+  else if (result == RULE_INVALID) web.send(400, "text/plain", "not a valid domain name");
+  else if (result == RULE_NOT_FOUND) web.send(404, "text/plain", "no such whitelist rule");
+  else web.send(500, "text/plain", "could not save whitelist to flash");
 }
 
 static void handleDhcpToggle() {

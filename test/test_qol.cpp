@@ -126,6 +126,31 @@ void test_domain_invalid() {
   TEST_ASSERT_FALSE(qolValidDomain("<script>.com", QOL_DOMAIN_MAX));
 }
 
+static const char* const kHashCollisionDomains[] = {
+  "first.example", "custom.example", "collision.example", "last.example"
+};
+static const uint64_t kHashCollisionValues[] = {3, 7, 7, 8};
+static const char* testHashCollisionDomainAt(size_t i) {
+  return kHashCollisionDomains[i];
+}
+void test_sorted_domain_hash_match_checks_full_name() {
+  TEST_ASSERT_TRUE(qolSortedHashDomainContains(kHashCollisionValues, 4, 7,
+      "collision.example", strlen("collision.example"), testHashCollisionDomainAt));
+  TEST_ASSERT_FALSE(qolSortedHashDomainContains(kHashCollisionValues, 4, 7,
+      "other.example", strlen("other.example"), testHashCollisionDomainAt));
+}
+static int matchesExampleSuffix(const char* suffix, size_t len) {
+  return len == strlen("example.com") && memcmp(suffix, "example.com", len) == 0;
+}
+void test_domain_suffix_walk_matches_parent_not_sibling_or_tld() {
+  TEST_ASSERT_TRUE(qolDomainSuffixWalk("ads.example.com", strlen("ads.example.com"),
+      matchesExampleSuffix));
+  TEST_ASSERT_FALSE(qolDomainSuffixWalk("ads.other.com", strlen("ads.other.com"),
+      matchesExampleSuffix));
+  TEST_ASSERT_FALSE(qolDomainSuffixWalk("com", strlen("com"),
+      matchesExampleSuffix));
+}
+
 int main(int argc, char** argv) {
   UNITY_BEGIN();
   RUN_TEST(test_alias_name_valid);
@@ -141,5 +166,7 @@ int main(int argc, char** argv) {
   RUN_TEST(test_version_compare);
   RUN_TEST(test_domain_valid);
   RUN_TEST(test_domain_invalid);
+  RUN_TEST(test_sorted_domain_hash_match_checks_full_name);
+  RUN_TEST(test_domain_suffix_walk_matches_parent_not_sibling_or_tld);
   return UNITY_END();
 }

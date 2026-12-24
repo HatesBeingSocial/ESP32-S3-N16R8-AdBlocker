@@ -78,8 +78,16 @@ pio test -e native           # host unit tests for qol_util.h
   bloom continue to load via `allocBloom()` and raw `h64`. Remote fetch
   gated by `REMOTE_FETCH_IDLE_MS` (3 s DNS idle). `WiFiClientSecure` used
   with `setInsecure()` for blocklist/fwcheck downloads.
+- Custom blacklist (`/custom.txt`) and whitelist (`/allow.txt`) use sorted
+  40-bit hashes with full-domain equality checks to prevent hash collisions
+  from matching a different rule. Both walk parent suffixes (not bare TLDs);
+  whitelist overrides blacklist/blocklist. Rule writes stage to `.tmp`,
+  rename atomically, roll back RAM state on failure, and report duplicate,
+  missing, full-list, and storage errors through the API.
 - Rewrites: `RewriteEntry` table, `rewriteFind`/`rewriteFindKind`,
-  kinds A/AAAA/CNAME-alias; TTL ≤30 s, require SNTP sync. Persisted.
+  kinds A/AAAA/CNAME-alias; TTL ≤30 s, timed entries require SNTP sync.
+  Persisted in `/rewrites.cfg`; loading rejects malformed expiry values,
+  duplicate kinds, and alias/address conflicts.
 - Aliases (client names): `src/aliases.cpp/.h`, `/alias` endpoint.
 
 ### Stats & logging (PSRAM)
@@ -512,6 +520,20 @@ python -c "import re;h=open('src/dashboard_html.h',encoding='utf-8').read();m=re
     resolver card "Upstream DNS Resolver", and changed it from a fieldset
     to the same `.card` + `h3` style. Kept `#cfg` as the DNS settings form
     so existing loading, save, and resolver-selection behavior is unchanged.
+47. **Custom rules and rewrite reliability (2026-12-24)** — made blacklist
+    and whitelist lookups confirm the full domain after sorted-hash lookup,
+    preventing 40-bit collisions from applying another rule. Made rule
+    writes atomic and rollback in-memory changes when persistence fails;
+    API now reports duplicate/missing/full/storage failures instead of
+    success-shaped responses. Rule loading validates and deduplicates
+    persisted entries. Rewrite loading now rejects malformed expiry fields,
+    duplicate record kinds, and alias/address conflicts. Added host tests
+    for collision-safe lookup and parent-suffix boundaries. Both firmware
+    envs built; flashed COM4; live DNS/API checks passed for blacklist add,
+    duplicate, suffix match/removal, whitelist override, A/AAAA/CNAME,
+    persistence across reboot, wildcard specificity, exact precedence,
+    alias-loop/conflict rejection, and cleanup. Native `pio test` could not
+    run because this Windows host has no GCC/G++ compiler installed.
 
 ## 5. Conventions & rules
 
