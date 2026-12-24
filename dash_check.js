@@ -64,6 +64,8 @@ let curSec='overview';try{curSec=localStorage.getItem('ab.tab')||'overview'}catc
 function showSec(id,save){if(!sections.some(s=>s.id===id))id='overview';curSec=id;
  sections.forEach(s=>s.hidden=s.id!==id);
  navLinks.forEach(a=>a.classList.toggle('on',a.hash==='#'+id));
+ // Make sidebar reach bottom of viewport on all pages
+ document.querySelector('main').style.minHeight='calc(100vh - 64px)';
  if(save!==false){try{localStorage.setItem('ab.tab',id)}catch(e){}}
  scrollTo(0,0);if(last)render(last);
  if(id==='dnslog')loadDnsLog();else if(id==='qstats')loadQStats();else if(id==='overview')loadTopQ()}

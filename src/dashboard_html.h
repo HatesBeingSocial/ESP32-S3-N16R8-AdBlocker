@@ -49,7 +49,7 @@ main{flex:1;min-width:0;padding:14px 20px 80px}
 section{padding-top:8px}
 h2{font-size:17px;margin:26px 0 12px;font-weight:600;letter-spacing:-.01em}h3{font-size:13.5px;margin:0 0 9px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);min-width:0}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-content:start}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 #networkCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
 .tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px}
 .tile .l{color:var(--ink2);font-size:12.5px;font-weight:500;letter-spacing:.02em}.tile .v{font-size:24px;font-weight:600;letter-spacing:-.01em;margin-top:3px;font-variant-numeric:tabular-nums}.tile .s{color:var(--muted);font-size:12.5px;line-height:1.4}
@@ -218,7 +218,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=tw style="margin-top:10px"><table id=qsT><thead><tr><th>Domain</th><th>Client</th><th class=n>Hits</th></tr></thead><tbody></tbody></table></div>
 <div class=hint id=qsEmpty></div></div></section>
 
-<section id=lists hidden><h2>Blocklist &amp; Rules</h2><div class=grid>
+<section id=lists hidden><h2>Blocklist &amp; Rules</h2><div class=grid id=blGrid>
 <div class=card><h3>Blocklist</h3><div id=blInfo></div>
 <div class=row><label class=fld style=flex-basis:100%>List URL<input id=blUrl placeholder="https://.../blocklist.bin"></label></div>
 <div class=row><label class=fld style="flex:0 1 180px">Update Interval<select id=blInterval><option value=1>Every hour<option value=6>Every 6 hours<option value=12>Every 12 hours<option value=24>Daily</select></label></div>
@@ -231,7 +231,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=card><h3>Whitelist</h3><form class=row data-add=allow><input id=addAllow placeholder="cdn.example.com" aria-label="Domain to allow" autocapitalize=off spellcheck=false><button class=allowbtn>Allow</button></form><div id=ruleAllow></div>
 <div class=hint>Always resolves, even if the blocklist has it.</div></div></div></section>
 
-<section id=rewrites hidden><h2>Rewrites</h2><div class=card>
+<section id=rewrites hidden><h2>Rewrites</h2><div class=card id=rwCard>
 <p class="hint" style=margin-top:0>Answer a name with your own IPv4 or IPv6 address, or make it an alias of another domain. Rewrites override block and allow rules; banned clients remain blocked. They survive reboot and expire automatically.</p>
 <form id=rwForm class=row><label class=fld>Domain<input name=d placeholder="nas.home or *.example.com" autocapitalize=off autocomplete=off spellcheck=false required maxlength=255></label>
 <label class=fld>Answer with<input name=t placeholder="IP address or domain name" autocapitalize=off autocomplete=off spellcheck=false required maxlength=253></label>
@@ -247,7 +247,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <li>Clients cache DNS answers — flush the device's DNS cache or wait for the TTL if a rewrite does not take effect immediately.</li></ul></details>
 </div></section>
 
-<section id=clients hidden><h2>Clients</h2><div class=card><div class=row style=margin-top:0><input id=cFilter type=search placeholder="Filter by IP or MAC" aria-label="Filter clients" style="flex:0 1 260px"><span class=legend style=margin:0><span class=key><i class=sw style=background:var(--s-allowed)></i>allowed</span><span class=key><i class=sw style=background:var(--s-blocked)></i>blocked</span></span></div>
+<section id=clients hidden><h2>Clients</h2><div class=card id=clientCard><div class=row style=margin-top:0><input id=cFilter type=search placeholder="Filter by IP or MAC" aria-label="Filter clients" style="flex:0 1 260px"><span class=legend style=margin:0><span class=key><i class=sw style=background:var(--s-allowed)></i>allowed</span><span class=key><i class=sw style=background:var(--s-blocked)></i>blocked</span></span></div>
 <div class=tw><table id=clientT><thead><tr><th>Device</th><th>MAC</th><th class=n>Allowed</th><th class=n>Blocked</th><th style=width:22%>Share</th><th></th></tr></thead><tbody></tbody></table></div></div></section>
 
 <section id=settings hidden><h2>Network</h2><div id=networkCards class=grid>
@@ -406,6 +406,8 @@ let curSec='overview';try{curSec=localStorage.getItem('ab.tab')||'overview'}catc
 function showSec(id,save){if(!sections.some(s=>s.id===id))id='overview';curSec=id;
  sections.forEach(s=>s.hidden=s.id!==id);
  navLinks.forEach(a=>a.classList.toggle('on',a.hash==='#'+id));
+ // Make sidebar reach bottom of viewport on all pages
+ document.querySelector('main').style.minHeight='calc(100vh - 64px)';
  if(save!==false){try{localStorage.setItem('ab.tab',id)}catch(e){}}
  scrollTo(0,0);if(last)render(last);
  if(id==='dnslog')loadDnsLog();else if(id==='qstats')loadQStats();else if(id==='overview')loadTopQ()}
