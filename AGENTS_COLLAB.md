@@ -658,6 +658,20 @@ once per machine).
     unaffected. Also renumbered changelog entries 51/52 → 54/55 (collision
     with the mobile-layout entries). `.gitignore` reverted to the old
     5-line version a fifth time — restored from HEAD again.
+57. **UI check tool + mobile layout fixes (2026-12-24)** — committed
+    `tools/ui_check.py` (Playwright mock-API checker: 8 pages × 6
+    viewports × 2 themes, layout assertions + screenshots to
+    `ui-shots/` — now gitignored). First run: 185 failures → 85 after
+    fixes. Fixed: hamburger overlapping `.brand` (`.brand` margin-left
+    on ≤768px), sidebar stopping short of viewport bottom (`top`/`height`
+    85px→62px to match real header height — the old values left zero
+    sticky travel so `top` never engaged), and px `flex-basis` values
+    becoming heights in mobile column layout (`.fld`, `#dlSug`,
+    `#dlCombo`, `#cFilter` → `flex:…auto!important` ≤768px). Remaining
+    85 findings are deliberate-compact-design tradeoffs: touch targets
+    <44px, input fonts <16px (iOS focus zoom), tables scrolling
+    horizontally in `.tw`. Run: `pip install playwright && python -m
+    playwright install chromium && python tools/ui_check.py`.
 
 ## 5. Conventions & rules
 

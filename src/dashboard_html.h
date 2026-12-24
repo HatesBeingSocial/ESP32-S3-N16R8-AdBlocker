@@ -40,13 +40,14 @@ a{color:var(--accent)}a:hover{text-decoration:none}code{background:var(--raised)
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .is-good .dot{background:var(--good)}.is-warn .dot{background:var(--warn)}.is-bad .dot{background:var(--bad)}
 a.pill.is-info{border-color:var(--accent);color:var(--accent)}
-.sidebar{position:sticky;top:85px;max-height:calc(100vh-85px);overflow-y:auto;width:200px;background:var(--surface);border-right:1px solid var(--line);flex:none;padding:14px 12px}
+.sidebar{position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;width:200px;background:var(--surface);border-right:1px solid var(--line);flex:none;padding:14px 12px}
 .sidebar a{display:block;padding:9px 12px;color:var(--ink2);text-decoration:none;border-radius:8px;font-weight:500;font-size:13.5px;letter-spacing:.01em;margin:0 0 2px}
 .sidebar a:hover{background:var(--raised);color:var(--ink)}.sidebar a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .hamburger{display:none;position:fixed;top:12px;left:12px;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:18px;min-width:40px;min-height:40px;align-items:center;justify-content:center}
 .hamburger:focus{outline:2px solid var(--focus);outline-offset:2px}
 @media (max-width:768px){
 .hamburger{display:flex}
+.brand{margin-left:48px}
 .sidebar{position:fixed;top:0;left:0;width:240px;height:100vh;max-height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);padding:60px 12px 14px;z-index:15;transform:translateX(-100%);transition:transform .3s ease-in-out}
 .sidebar.open{transform:translateX(0)}
 .sidebar a{display:block;padding:12px 14px;font-size:14px;margin:0 0 4px}
@@ -179,6 +180,11 @@ main{padding:10px 12px 50px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{flex:1 1 auto;min-width:70px;padding:7px 10px;font-size:12.5px}
 .row{flex-direction:column;align-items:stretch;gap:8px;margin:8px 0}
+/* px flex-basis values are widths in the row layout but become heights once
+   .row/.dlfilters switch to column - reset them to auto on mobile. */
+.fld{flex:1 1 auto!important}
+#dlSug,#dlCombo{flex:1 1 auto!important;min-width:0;width:100%}
+#cFilter{flex:1 1 auto!important;width:100%}
 .row>input:not([type=checkbox]),.row>select{width:100%;flex:1 1 100%}
 .row button{width:100%}
 .dlbar{flex-direction:column;align-items:stretch;gap:8px}
