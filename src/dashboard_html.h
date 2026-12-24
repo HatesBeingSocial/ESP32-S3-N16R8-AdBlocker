@@ -152,6 +152,33 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 .pweye:hover{color:var(--ink);background:none}
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
 @media (max-width:700px){#theme,#dnsflush,#reboot,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
+@media (max-width:768px){
+main{padding:12px 14px 60px}
+.card{padding:12px 14px}
+.grid{grid-template-columns:1fr}
+.tiles{grid-template-columns:repeat(2,1fr)}
+.hero{flex-direction:column;align-items:stretch;gap:12px}
+.ctl{align-items:stretch;flex-direction:row;justify-content:space-between}
+.row{flex-direction:column;align-items:stretch}
+.row>input:not([type=checkbox]),.row>select{width:100%}
+.dlbar{flex-direction:column;align-items:stretch;gap:10px}
+.dlfilters{flex-direction:column;align-items:stretch;gap:8px}
+.dlactions{justify-content:space-between}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{font-size:12.5px;min-width:600px}
+th,td{padding:6px 8px}
+h2{font-size:16px;margin:20px 0 10px}
+h3{font-size:13px}
+}
+@media (max-width:480px){
+.tiles{grid-template-columns:1fr}
+.hero .big{font-size:32px}
+.seg button{padding:6px 10px;font-size:12.5px}
+button{padding:7px 10px;font-size:13px}
+input,select{padding:6px 8px;font-size:14px}
+.brand{font-size:15px}
+.pill{font-size:11px;padding:3px 9px}
+}
 @media (prefers-reduced-motion:no-preference){.meter i,.stack>i{transition:flex-grow .4s,width .4s}}
 </style></head><body data-auth=wait>
 <div id=login><form id=loginForm class=card>

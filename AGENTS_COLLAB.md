@@ -42,6 +42,13 @@ pio test -e native           # host unit tests for qol_util.h
   `partitions.csv` defines app/littlefs/storage.
 - `pio` may not be on PATH in all shells: `~/.platformio/penv/Scripts/pio.exe`.
 
+## Dashboard UI structure
+- **Layout**: Fixed sidebar navigation (200px width, sticky below header) on the left, main content area on the right. Mobile (<768px): sidebar collapses to horizontal scrollable row.
+- **Pages**: Overview, Query Log, Statistics, Blocklist & Rules, Rewrites, Clients, Network, Device — each in its own `<section>` with unique `id`.
+- **Section switching**: `showSec(id)` function toggles `hidden` attribute on sections and updates sidebar link `.on` class.
+- **Header**: Brand logo, status pills (blocking state, upstream, date, time, uptime), theme toggle, Flush DNS button, Reboot button, Log Out button.
+- **Responsive**: Main content uses `flex:1` with `min-height: calc(100vh - 64px)` to ensure sidebar reaches viewport bottom on all pages.
+
 ## 3. Firmware architecture (src/main.cpp)
 
 ### DNS datapath
@@ -138,15 +145,20 @@ pio test -e native           # host unit tests for qol_util.h
 - Factory reset via BOOT button (~5 s) or `/factoryreset`.
 
 ### Dashboard (`src/dashboard_html.h`)
-Single HTML doc: `<style>` then markup then `<script>`. Sections (tabs):
-Overview, Query Log (`#dnslog`), Statistics (`#qstats`), Blocklist &
-rules (`#lists`), Rewrites (`#rewrites`), Clients (`#clients`),
-Settings (`#settings`), Device (`#device`).
+Single HTML doc: `<style>` then markup then `<script>`. Layout: fixed
+sidebar navigation (200px, sticky) + main content area (flex). Sections
+in sidebar: Overview, Query Log (`#dnslog`), Statistics (`#qstats`),
+Blocklist & Rules (`#lists`), Rewrites (`#rewrites`), Clients (`#clients`),
+Network (`#settings`), Device (`#device`).
 
 JS conventions: `const $=id=>...`, `el(tag,text,class)`, `api(path,data)`
 (fetch wrapper w/ auth+token), `toast()`, `fmt()`. State vars prefixed
 per-section (`dl*`, `qs*`, `c*`). Sections lazy-load on tab switch
 (`loadDnsLog`, `loadQStats`); dnslog+qstats re-poll every 3 s while open.
+
+**Responsive**: Sidebar collapses to horizontal scrollable row on
+<768px width. Main content uses `min-height: calc(100vh - 64px)` to
+ensure sidebar reaches viewport bottom on all pages.
 
 **After ANY `<script>` edit, regenerate the check file** (brace/paren
 balance gate used before builds):
@@ -585,6 +597,24 @@ once per machine).
     reservations first (`dhcpResIp`/`dhcpIpFree`/`dhcpMacFromStr` helpers);
     `/dhcp.cfg` extended to `pool=`/`r=` lines (backward compatible).
     Verified: `dash_check.js` regenerated, balance clean, both envs build.
+51. **Sidebar navigation + responsive layout (2026-12-24)** — replaced
+    top horizontal tabs with fixed sidebar navigation (200px width,
+    sticky below header). Active link uses accent fill background.
+    Mobile (<768px): sidebar collapses to horizontal scrollable row
+    below header. Main content uses `min-height: calc(100vh - 64px)`
+    to ensure sidebar reaches viewport bottom on all pages.
+    `showSec()` updated to query `nav.sidebar a` instead of `nav.tabs a`.
+    Verified: `dash_check.js` regenerated, brace/paren balance clean,
+    both envs build, flashed to COM4.
+52. **Mobile-responsive UI refinements (2026-12-24)** — added comprehensive
+    responsive breakpoints for all dashboard pages: tiles grid (auto-fit
+    150px min), hero section (stack on mobile), tables (horizontal scroll
+    on overflow), filter rows (wrap and stack controls), cards (full width
+    on mobile), sidebar (horizontal scroll), header pills (wrap), form
+    inputs (full width on mobile), buttons (touch-friendly sizes),
+    typography (responsive scaling). Media queries at 768px and 480px
+    breakpoints ensure proper mobile/tablet layout. Verified: both envs
+    build, `dash_check.js` regenerated.
     Not flashed.
 51. **Black-screen fix (2026-12-24)** — `fmtLeft` had `Math.max(0,|0 s)`
     (meant `s|0`): a JS syntax error that killed the whole dashboard
