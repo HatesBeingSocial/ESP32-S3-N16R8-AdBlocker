@@ -9,7 +9,7 @@ This is an ESP32-S3-N16R8 DNS ad-blocker firmware with a web dashboard. The devi
 - Blocklist & Rules: blocklist settings, custom blacklist/whitelist, file upload
 - Rewrites: A/AAAA answers and CNAME aliases with expiry
 - Clients: rename, ban, per-client stats
-- Network: upstream DNS presets, static IP, DHCP server, Wi-Fi scan/connect popup
+- Network: upstream DNS presets, static IP, DHCP server (lease table, pool range, static reservations), Wi-Fi scan/connect popup
 - Device: Signal Strength (TX power, Wi-Fi power-save), Scheduled Reboot, firmware update check, OTA, factory reset, password change, backup/restore
 
 **Default credentials:** `admin` / `admin` (change immediately in the device page after first boot). The session cookie is RAM-only and lost on reboot.

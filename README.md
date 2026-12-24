@@ -15,7 +15,8 @@ portal handles first-boot Wi-Fi setup.
   40-bit hashes in flash, binary-searched, fronted by a Bloom filter in PSRAM so most queries never
   touch flash
 - Custom block/allow rules, per-client bans, persistent MAC/IP client aliases with friendly names
-- Optional built-in DHCP server — hands out the S3 as DNS for plug-and-play networks
+- Optional built-in DHCP server — hands out the S3 as DNS for plug-and-play networks, with a
+  router-style lease table (renew/release), configurable pool range, and static MAC→IP reservations
 - AAAA sinkhole for blocked IPv6 queries
 
 **Rewrites**
@@ -27,7 +28,8 @@ portal handles first-boot Wi-Fi setup.
 - Query Log: per-query table with client combobox (search by IP/name/MAC), suggestive domain/IP
   search, result/date filters, timezone selector, pause/clear, per-row Allow/Block actions
 - Statistics: per-domain allowed/blocked/failed/rewritten counts, Show-N filter, color-coded per-outcome rows
-- Blocklist & Rules, Rewrites, Clients (rename/ban), Network (Wi-Fi popup, static IP, DHCP, upstream DNS
+- Blocklist & Rules, Rewrites, Clients (rename/ban), Network (Wi-Fi popup, static IP, DHCP lease
+  table with pool config + reservations, upstream DNS
   presets, backup/restore), Device (Signal Strength, Scheduled Reboot, firmware update check, OTA,
   factory reset)
 - Named upstream DNS presets: Cloudflare (+Family/Malware), Google, AdGuard (+Family), Quad9,
