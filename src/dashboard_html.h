@@ -182,6 +182,20 @@ table{font-size:12.5px;min-width:600px}
 th,td{padding:6px 8px}
 h2{font-size:16px;margin:20px 0 10px}
 h3{font-size:13px}
+#overview .hero .big{font-size:36px}
+#overview .tiles{grid-template-columns:repeat(3,1fr)}
+#overview .grid{grid-template-columns:1fr}
+#dnslog .dlfilters{gap:6px}
+#dnslog .dlfilters>div,.dlfilters>select,.dlfilters>input{flex:1 1 100%;min-width:100%}
+#qstats .row{flex-direction:column;align-items:stretch;gap:8px}
+#qstats .seg{flex-wrap:wrap}
+#lists .grid{grid-template-columns:1fr}
+#rewrites .row{flex-direction:column;align-items:stretch}
+#clients .row{flex-direction:column;align-items:stretch}
+#settings .grid{grid-template-columns:1fr}
+#settings .card{width:100%}
+#device .grid{grid-template-columns:1fr}
+#device .card{width:100%}
 }
 @media (max-width:480px){
 .tiles{grid-template-columns:1fr}
@@ -192,6 +206,10 @@ input,select{padding:6px 8px;font-size:14px}
 .brand{font-size:15px}
 .pill{font-size:11px;padding:3px 9px}
 main{padding:10px 12px 60px;padding-left:14px}
+#overview .tiles{grid-template-columns:1fr}
+#overview .hero .big{font-size:28px}
+h2{font-size:15px}
+h3{font-size:12.5px}
 }
 @media (prefers-reduced-motion:no-preference){.meter i,.stack>i{transition:flex-grow .4s,width .4s}}
 </style></head><body data-auth=wait>
