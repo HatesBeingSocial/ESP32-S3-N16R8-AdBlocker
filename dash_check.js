@@ -1,4 +1,3 @@
-
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function toast(t,bad){const e=$('toast');e.textContent=t;e.className=bad?'bad':'';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
 let apiUser='',apiPass='',apiToken='';
@@ -59,7 +58,7 @@ function applyTheme(){if(theme==='auto')delete document.documentElement.dataset.
 $('theme').onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];try{localStorage.setItem('ab.theme',theme)}catch(e){}applyTheme();if(last)render(last)};applyTheme();
 
 // Section nav: each menu shows only its own cards (no continuous scroll).
-const navLinks=[...document.querySelectorAll('nav.tabs a')];
+const navLinks=[...document.querySelectorAll('nav.sidebar a')];
 const sections=[...document.querySelectorAll('main section')];
 let curSec='overview';try{curSec=localStorage.getItem('ab.tab')||'overview'}catch(e){}
 function showSec(id,save){if(!sections.some(s=>s.id===id))id='overview';curSec=id;

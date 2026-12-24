@@ -40,10 +40,12 @@ a{color:var(--accent)}a:hover{text-decoration:none}code{background:var(--raised)
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .is-good .dot{background:var(--good)}.is-warn .dot{background:var(--warn)}.is-bad .dot{background:var(--bad)}
 a.pill.is-info{border-color:var(--accent);color:var(--accent)}
-nav.tabs{max-width:1180px;margin:auto;padding:0 10px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-nav.tabs a{padding:9px 11px;color:var(--ink2);text-decoration:none;border-bottom:2px solid transparent;font-weight:500;font-size:13.5px;letter-spacing:.01em;white-space:nowrap}
-nav.tabs a:hover{color:var(--ink)}nav.tabs a.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
-main{max-width:1180px;margin:auto;padding:14px 16px 80px}
+.sidebar{position:sticky;top:85px;height:calc(100vh-85px);overflow-y:auto;width:200px;background:var(--surface);border-right:1px solid var(--line);flex:none;padding:14px 12px}
+.sidebar a{display:block;padding:9px 12px;color:var(--ink2);text-decoration:none;border-radius:8px;font-weight:500;font-size:13.5px;letter-spacing:.01em;margin:0 0 2px}
+.sidebar a:hover{background:var(--raised);color:var(--ink)}.sidebar a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+@media (max-width:768px){.sidebar{position:static;height:auto;width:100%;border-right:none;border-bottom:1px solid var(--line);padding:10px 14px;overflow-x:auto;white-space:nowrap;flex-wrap:wrap;gap:4px}
+.sidebar a{display:inline-block;padding:6px 10px;margin:0}}
+main{flex:1;min-width:0;padding:14px 20px 80px;max-width:1000px}
 section{padding-top:8px}
 h2{font-size:17px;margin:26px 0 12px;font-weight:600;letter-spacing:-.01em}h3{font-size:13.5px;margin:0 0 9px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);min-width:0}
@@ -164,8 +166,9 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <header class=top><div class=bar>
 <div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
 <div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span><span id=pUpT class=pill title="Uptime"><span>…</span></span></div>
-<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class="header-action">Flush DNS</button><button id=reboot class="header-action">Reboot</button><button id=logout class="header-action">Log Out</button></div>
-<nav class=tabs aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav></header>
+<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class="header-action">Flush DNS</button><button id=reboot class="header-action">Reboot</button><button id=logout class="header-action">Log Out</button></div></header>
+<div style="display:flex;min-height:calc(100vh-64px)">
+<nav class=sidebar aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav>
 <main>
 <div id=offline class="banner bad" hidden><p><b>Can't reach the device.</b> Retrying every few seconds; the page keeps the last values.</p></div>
 <section id=overview aria-labelledby=hOv><h2 id=hOv class=sr>Overview</h2>
@@ -319,7 +322,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 <div class=row><input type=file id=imFile accept=".json,application/json" aria-label="Settings file"><button id=imp>Import settings</button></div>
 <div class=hint>Importing restores the target firmware's backup format. A file with an error changes nothing.</div></div>
 </div></section>
-</main><div id=toast role=status aria-live=polite></div>
+</main></div><div id=toast role=status aria-live=polite></div>
 <div id=rnDlg role=dialog aria-modal=true aria-labelledby=rnTitle><form id=rnForm class=card>
 <h3 id=rnTitle>Rename client</h3>
 <label class=fld>Device name<input id=rnName maxlength=32 autocomplete=off autocapitalize=off spellcheck=false placeholder="e.g. living-room-tv"></label>
@@ -397,7 +400,7 @@ function applyTheme(){if(theme==='auto')delete document.documentElement.dataset.
 $('theme').onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];try{localStorage.setItem('ab.theme',theme)}catch(e){}applyTheme();if(last)render(last)};applyTheme();
 
 // Section nav: each menu shows only its own cards (no continuous scroll).
-const navLinks=[...document.querySelectorAll('nav.tabs a')];
+const navLinks=[...document.querySelectorAll('nav.sidebar a')];
 const sections=[...document.querySelectorAll('main section')];
 let curSec='overview';try{curSec=localStorage.getItem('ab.tab')||'overview'}catch(e){}
 function showSec(id,save){if(!sections.some(s=>s.id===id))id='overview';curSec=id;
