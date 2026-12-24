@@ -40,7 +40,7 @@ a{color:var(--accent)}a:hover{text-decoration:none}code{background:var(--raised)
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .is-good .dot{background:var(--good)}.is-warn .dot{background:var(--warn)}.is-bad .dot{background:var(--bad)}
 a.pill.is-info{border-color:var(--accent);color:var(--accent)}
-.sidebar{position:sticky;top:85px;height:calc(100vh-85px);overflow-y:auto;width:200px;background:var(--surface);border-right:1px solid var(--line);flex:none;padding:14px 12px}
+.sidebar{position:sticky;top:85px;max-height:calc(100vh-85px);overflow-y:auto;width:200px;background:var(--surface);border-right:1px solid var(--line);flex:none;padding:14px 12px}
 .sidebar a{display:block;padding:9px 12px;color:var(--ink2);text-decoration:none;border-radius:8px;font-weight:500;font-size:13.5px;letter-spacing:.01em;margin:0 0 2px}
 .sidebar a:hover{background:var(--raised);color:var(--ink)}.sidebar a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
 @media (max-width:768px){.sidebar{position:static;height:auto;width:100%;border-right:none;border-bottom:1px solid var(--line);padding:10px 14px;overflow-x:auto;white-space:nowrap;flex-wrap:wrap;gap:4px}
