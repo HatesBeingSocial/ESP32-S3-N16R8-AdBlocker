@@ -45,7 +45,7 @@ a.pill.is-info{border-color:var(--accent);color:var(--accent)}
 .sidebar a:hover{background:var(--raised);color:var(--ink)}.sidebar a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
 @media (max-width:768px){.sidebar{position:static;height:auto;width:100%;border-right:none;border-bottom:1px solid var(--line);padding:10px 14px;overflow-x:auto;white-space:nowrap;flex-wrap:wrap;gap:4px}
 .sidebar a{display:inline-block;padding:6px 10px;margin:0}}
-main{flex:1;min-width:0;padding:14px 20px 80px;max-width:1000px}
+main{flex:1;min-width:0;padding:14px 20px 80px}
 section{padding-top:8px}
 h2{font-size:17px;margin:26px 0 12px;font-weight:600;letter-spacing:-.01em}h3{font-size:13.5px;margin:0 0 9px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);min-width:0}
