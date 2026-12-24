@@ -183,13 +183,16 @@ main{padding:10px 12px 50px}
 /* px flex-basis values are widths in the row layout but become heights once
    .row/.dlfilters switch to column - reset them to auto on mobile. */
 .fld{flex:1 1 auto!important}
-#dlSug,#dlCombo{flex:1 1 auto!important;min-width:0;width:100%}
 #cFilter{flex:1 1 auto!important;width:100%}
 .row>input:not([type=checkbox]),.row>select{width:100%;flex:1 1 100%}
 .row button{width:100%}
 .dlbar{flex-direction:column;align-items:stretch;gap:8px}
-.dlfilters{flex-direction:column;align-items:stretch;gap:6px}
-.dlfilters>div,.dlfilters>select,.dlfilters>input{flex:1 1 100%;min-width:100%;width:100%}
+.dlfilters{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
+.dlfilters>#dlSug,.dlfilters>#dlCombo{flex:1 1 calc(50% - 3px);min-width:0}
+.dlfilters>#dlResult{flex:1 1 100%}
+.dlfilters>.dl-tz{flex:1 1 calc(50% - 3px);min-width:0}
+.dlfilters>#dlDate{flex:1 1 calc(50% - 3px);min-width:0}
+.dlfilters .dl-tz select{flex:1;min-width:0}
 .dlactions{justify-content:space-between;gap:8px}
 .dlactions button{flex:1}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}

@@ -672,6 +672,14 @@ once per machine).
     <44px, input fonts <16px (iOS focus zoom), tables scrolling
     horizontally in `.tw`. Run: `pip install playwright && python -m
     playwright install chromium && python tools/ui_check.py`.
+58. **Query Log mobile filter rows (2026-12-24)** — ≤768px `.dlfilters`
+    switched from single-column stack to `flex-wrap` rows: row 1 =
+    domain filter + All-clients combo (50/50), row 2 = All-results
+    select full width, row 3 = UTC offset + date picker (50/50).
+    Removed the `width:100%`/`flex:…!important` reset for `#dlSug`/
+    `#dlCombo` (only needed while `.dlfilters` was column); `#cFilter`
+    keeps its reset. `dash_check.js` regenerated, esprima OK, both envs
+    build.
 
 ## 5. Conventions & rules
 
