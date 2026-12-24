@@ -43,8 +43,21 @@ a.pill.is-info{border-color:var(--accent);color:var(--accent)}
 .sidebar{position:sticky;top:85px;max-height:calc(100vh-85px);overflow-y:auto;width:200px;background:var(--surface);border-right:1px solid var(--line);flex:none;padding:14px 12px}
 .sidebar a{display:block;padding:9px 12px;color:var(--ink2);text-decoration:none;border-radius:8px;font-weight:500;font-size:13.5px;letter-spacing:.01em;margin:0 0 2px}
 .sidebar a:hover{background:var(--raised);color:var(--ink)}.sidebar a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
-@media (max-width:768px){.sidebar{position:static;height:auto;width:100%;border-right:none;border-bottom:1px solid var(--line);padding:10px 14px;overflow-x:auto;white-space:nowrap;flex-wrap:wrap;gap:4px}
-.sidebar a{display:inline-block;padding:6px 10px;margin:0}}
+.hamburger{display:none;position:fixed;top:12px;left:12px;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:18px;min-width:40px;min-height:40px;align-items:center;justify-content:center}
+.hamburger:focus{outline:2px solid var(--focus);outline-offset:2px}
+@media (max-width:768px){
+.hamburger{display:flex}
+.sidebar{position:fixed;top:0;left:0;width:240px;height:100vh;max-height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);padding:60px 12px 14px;z-index:15;transform:translateX(-100%);transition:transform .3s ease-in-out}
+.sidebar.open{transform:translateX(0)}
+.sidebar a{display:block;padding:12px 14px;font-size:14px;margin:0 0 4px}
+.sidebar a:hover{background:var(--raised);color:var(--ink)}
+.sidebar a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+}
+@media (max-width:480px){
+.hamburger{top:10px;left:10px;padding:6px 8px;font-size:16px}
+.sidebar{top:0;left:0;width:220px;padding:55px 10px 12px}
+.sidebar a{padding:10px 12px;font-size:13.5px}
+}
 main{flex:1;min-width:0;padding:14px 20px 80px}
 section{padding-top:8px}
 h2{font-size:17px;margin:26px 0 12px;font-weight:600;letter-spacing:-.01em}h3{font-size:13.5px;margin:0 0 9px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
@@ -153,7 +166,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
 @media (max-width:700px){#theme,#dnsflush,#reboot,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
 @media (max-width:768px){
-main{padding:12px 14px 60px}
+main{padding:12px 14px 60px;padding-left:16px}
 .card{padding:12px 14px}
 .grid{grid-template-columns:1fr}
 .tiles{grid-template-columns:repeat(2,1fr)}
@@ -178,6 +191,7 @@ button{padding:7px 10px;font-size:13px}
 input,select{padding:6px 8px;font-size:14px}
 .brand{font-size:15px}
 .pill{font-size:11px;padding:3px 9px}
+main{padding:10px 12px 60px;padding-left:14px}
 }
 @media (prefers-reduced-motion:no-preference){.meter i,.stack>i{transition:flex-grow .4s,width .4s}}
 </style></head><body data-auth=wait>
@@ -191,11 +205,12 @@ input,select{padding:6px 8px;font-size:14px}
 <p class=hint>Fresh installs use <code>admin</code> / <code>admin</code>. Change the password after logging in for security reasons.</p>
 </form></div>
 <header class=top><div class=bar>
+<button class=hamburger id=hamburger aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
 <div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
 <div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span><span id=pUpT class=pill title="Uptime"><span>…</span></span></div>
 <button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class="header-action">Flush DNS</button><button id=reboot class="header-action">Reboot</button><button id=logout class="header-action">Log Out</button></div></header>
 <div style="display:flex;min-height:calc(100vh-64px)">
-<nav class=sidebar aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav>
+<nav class=sidebar id=sidebar aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav>
 <main>
 <div id=offline class="banner bad" hidden><p><b>Can't reach the device.</b> Retrying every few seconds; the page keeps the last values.</p></div>
 <section id=overview aria-labelledby=hOv><h2 id=hOv class=sr>Overview</h2>
@@ -429,12 +444,15 @@ $('theme').onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];try{localStora
 // Section nav: each menu shows only its own cards (no continuous scroll).
 const navLinks=[...document.querySelectorAll('nav.sidebar a')];
 const sections=[...document.querySelectorAll('main section')];
+const sidebar=$('sidebar'),hamburger=$('hamburger');
+hamburger.onclick=()=>{const open=sidebar.classList.toggle('open');hamburger.setAttribute('aria-expanded',open);if(open)document.body.style.overflow='hidden';else document.body.style.overflow=''};
+document.addEventListener('click',e=>{if(window.innerWidth<=768&&sidebar.classList.contains('open')&&!sidebar.contains(e.target)&&!hamburger.contains(e.target)){sidebar.classList.remove('open');hamburger.setAttribute('aria-expanded','false');document.body.style.overflow=''}});
 let curSec='overview';try{curSec=localStorage.getItem('ab.tab')||'overview'}catch(e){}
 function showSec(id,save){if(!sections.some(s=>s.id===id))id='overview';curSec=id;
  sections.forEach(s=>s.hidden=s.id!==id);
  navLinks.forEach(a=>a.classList.toggle('on',a.hash==='#'+id));
- // Make sidebar reach bottom of viewport on all pages
- document.querySelector('main').style.minHeight='calc(100vh - 64px)';
+ // Close mobile sidebar on navigation
+ if(window.innerWidth<=768){sidebar.classList.remove('open');hamburger.setAttribute('aria-expanded','false');document.body.style.overflow=''}
  if(save!==false){try{localStorage.setItem('ab.tab',id)}catch(e){}}
  scrollTo(0,0);if(last)render(last);
  if(id==='dnslog')loadDnsLog();else if(id==='qstats')loadQStats();else if(id==='overview')loadTopQ()}

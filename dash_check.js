@@ -60,12 +60,15 @@ $('theme').onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];try{localStora
 // Section nav: each menu shows only its own cards (no continuous scroll).
 const navLinks=[...document.querySelectorAll('nav.sidebar a')];
 const sections=[...document.querySelectorAll('main section')];
+const sidebar=$('sidebar'),hamburger=$('hamburger');
+hamburger.onclick=()=>{const open=sidebar.classList.toggle('open');hamburger.setAttribute('aria-expanded',open);if(open)document.body.style.overflow='hidden';else document.body.style.overflow=''};
+document.addEventListener('click',e=>{if(window.innerWidth<=768&&sidebar.classList.contains('open')&&!sidebar.contains(e.target)&&!hamburger.contains(e.target)){sidebar.classList.remove('open');hamburger.setAttribute('aria-expanded','false');document.body.style.overflow=''}});
 let curSec='overview';try{curSec=localStorage.getItem('ab.tab')||'overview'}catch(e){}
 function showSec(id,save){if(!sections.some(s=>s.id===id))id='overview';curSec=id;
  sections.forEach(s=>s.hidden=s.id!==id);
  navLinks.forEach(a=>a.classList.toggle('on',a.hash==='#'+id));
- // Make sidebar reach bottom of viewport on all pages
- document.querySelector('main').style.minHeight='calc(100vh - 64px)';
+ // Close mobile sidebar on navigation
+ if(window.innerWidth<=768){sidebar.classList.remove('open');hamburger.setAttribute('aria-expanded','false');document.body.style.overflow=''}
  if(save!==false){try{localStorage.setItem('ab.tab',id)}catch(e){}}
  scrollTo(0,0);if(last)render(last);
  if(id==='dnslog')loadDnsLog();else if(id==='qstats')loadQStats();else if(id==='overview')loadTopQ()}
