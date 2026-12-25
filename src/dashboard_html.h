@@ -294,7 +294,7 @@ th,td{padding:5px 5px}
 <div class=row><label class=fld style="flex:0 1 180px">Update Interval<select id=blInterval><option value=1>Every hour<option value=6>Every 6 hours<option value=12>Every 12 hours<option value=24>Daily</select></label></div>
 <div class=row><button id=blSave>Save</button><button id=blNow>Update Now</button></div>
 <h4 style=margin:14px 0 8px>Upload Blocklist</h4>
-<div class=row><input type=file id=blFile accept=.bin,.bin.sig aria-label="Blocklist file"><button id=blUpload>Upload List</button></div>
+<div class=row><input type=file id=blFile accept=.bin,.bin.sig multiple aria-label="Blocklist file"><button id=blUpload>Upload List</button></div>
 <div class=hint>Accepts both unverified and signed blocklists. Format v2 lists from <code>tools/build_blocklist.py</code>. A bad download or upload never replaces the current list.</div></div>
 <div class=card><h3>Blacklist</h3><form class=row data-add=block><input id=addBlock placeholder="ads.example.com" aria-label="Domain to block" autocapitalize=off spellcheck=false><button class=blkbtn>Block</button></form><div id=ruleBlock></div>
 <div class=hint>Blocks the domain and its subdomains. Devices cache DNS answers — if a blocked site still loads, flush the device's DNS cache or wait for the record's TTL to expire.</div></div>
@@ -412,7 +412,7 @@ th,td{padding:5px 5px}
 <script>
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function toast(t,bad){const e=$('toast');e.textContent=t;e.className=bad?'bad':'';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
-let apiUser='',apiPass='',apiToken='';
+let apiUser='',apiPass='',apiToken='',BLUP_PORT=8081;
 const nativeFetch=window.fetch.bind(window);
 window.fetch=async(input,init={})=>{
  const url=new URL(typeof input==='string'?input:input.url,location.href),localApi=url.origin===location.origin;
@@ -705,7 +705,7 @@ async function upload(path,input){const f=$(input).files[0];if(!f)return toast('
  const t=setInterval(()=>toast('still working - '+mb+' MB upload in progress'),4000);
  const ok=await api(path,null,fd);clearInterval(t);
  if(!ok)setTimeout(()=>toast('upload did not finish - if the device rebooted, wait ~1 min and refresh; an empty list retries the remote update automatically',true),5200)}
-$('blUpload').onclick=async()=>{const b=$('blUpload');b.classList.add('on');await upload('/api/blocklist/upload','blFile');b.classList.remove('on')};
+$('blUpload').onclick=async()=>{const files=$('blFile').files;if(!files.length)return toast('choose a file first',true);const bin=[...files].find(f=>f.name.endsWith('.bin')),sig=[...files].find(f=>f.name.endsWith('.sig'));if(!bin)return toast('choose a blocklist .bin file',true);const b=$('blUpload');b.classList.add('on');try{await api('/api/blocklist/uploadstart');const up=async(f,path)=>{const r=await fetch('http://'+location.hostname+':'+BLUP_PORT+path,{method:'POST',headers:{'X-CSRF-Token':apiToken,'Content-Type':'application/octet-stream'},body:f});if(!r.ok)throw new Error((await r.text())||r.statusText)};toast('uploading blocklist...');await up(bin,'/bin');if(sig)await up(sig,'/sig');toast('upload received - verifying and installing...')}catch(e){toast('upload failed: '+e.message,true)}b.classList.remove('on')};
 
 // Updates: checked automatically when the page loads. The device checks its
 // own release channel and reports the result; installs go through the manual

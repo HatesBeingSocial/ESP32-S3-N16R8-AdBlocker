@@ -3241,6 +3241,7 @@ static bool commitNewBlocklist() {
 // handoff; blUpdateBusy itself is declared near rewriteMaintain (above).
 static volatile bool blDlDone = false;      // task finished network phase
 static volatile bool blDlOk = false;
+static volatile bool blDlUpload = false;    // staging came from raw upload, not remote fetch
 static volatile uint32_t blDlBytes = 0, blDlTotal = 0;
 static String blDlUrl, blDlMsg;
 static bool upOk = false;
@@ -3750,7 +3751,7 @@ static bool requestBlocklistUpdate(const String& url) {
   }
   beginBlocklistSwap();  // live list gone -> numHashes=0, bloom freed, ~1x staging
   blDlUrl = u;
-  blDlMsg = ""; blDlOk = false; blDlDone = false;
+  blDlMsg = ""; blDlOk = false; blDlDone = false; blDlUpload = false;
   blDlBytes = 0; blDlTotal = 0;
   blUpdateBusy = true;
   updateStatus = "downloading blocklist...";
@@ -3782,6 +3783,141 @@ static void finishBlocklistUpdate() {
     LOG("[remote] %s\n", updateStatus.c_str());
   }
   blUpdateBusy = false;
+}
+
+// ---- raw blocklist upload (bypasses WebServer's byte-at-a-time parser) ----
+// The multipart parser reads the body ONE BYTE PER CALL inside a single
+// handleClient(): an 8.75 MB list takes >100 s with loop() fully blocked,
+// so the browser times out ("lost connection") and a >30 s socket stall in
+// its delay(2) busy-wait trips the task watchdog (reboot). This task runs a
+// tiny HTTP server that read()s 4 KB chunks instead - WiFi-speed, seconds
+// not minutes - while blUpdateBusy keeps loopTask off LittleFS. The
+// dashboard POSTs the .bin to /bin and an optional .sig to /sig; commit
+// reuses finishBlocklistUpdate() unchanged.
+static const uint16_t BLUP_PORT = 8081;
+
+static void blUpRespond(WiFiClient& c, int code, const char* text) {
+  String r = "HTTP/1.1 " + String(code) + " " +
+             (code == 200 ? "OK" : code == 204 ? "No Content" : "Error") +
+             "\r\nAccess-Control-Allow-Origin: *\r\nContent-Type: text/plain\r\n" +
+             "Content-Length: " + String(strlen(text)) +
+             "\r\nConnection: close\r\n\r\n" + text;
+  c.print(r);
+}
+
+static void blUpTask(void*) {
+  WiFiServer srv(BLUP_PORT);
+  srv.begin();
+  String tok = authToken;  // snapshot: password changes are gated while busy
+  File bin, sig;
+  bool gotBin = false, gotSig = false, failed = false;
+  String msg = "no upload received";
+  uint32_t t0 = millis(), lastActivity = t0;
+  static uint8_t rb[4096];
+  while (millis() - t0 < 180000UL) {  // 3 min hard cap, then give up
+    WiFiClient c = srv.available();
+    if (!c) {
+      // Done once the .bin is staged and the optional .sig had its window.
+      if (gotBin && (gotSig || (uint32_t)(millis() - lastActivity) > 8000)) break;
+      delay(5);
+      continue;
+    }
+    lastActivity = millis();
+    // Request line + headers (small; char-wise is fine here).
+    String head;
+    uint32_t ht0 = millis();
+    while ((uint32_t)(millis() - ht0) < 10000UL) {
+      if (c.available()) {
+        head += (char)c.read();
+        if (head.endsWith("\r\n\r\n") || head.length() > 2048) break;
+      } else if (!c.connected()) break;
+      else delay(1);
+    }
+    if (!head.length() || !c.connected()) { c.stop(); continue; }
+    if (head.startsWith("OPTIONS")) { blUpRespond(c, 204, ""); c.stop(); continue; }
+    bool isSig = head.indexOf("/sig") >= 0;
+    long clen = 0;
+    int ci = head.indexOf("Content-Length:");
+    if (ci >= 0) clen = head.substring(ci + 15).toInt();
+    bool authOk = head.indexOf("X-CSRF-Token: " + tok) >= 0 ||
+                  head.indexOf("x-csrf-token: " + tok) >= 0 ||
+                  head.indexOf("?t=" + tok) >= 0;
+    if (!authOk) { blUpRespond(c, 403, "bad token"); c.stop(); continue; }
+    File& dst = isSig ? sig : bin;
+    dst = LittleFS.open(isSig ? "/blocklist.new.sig" : "/blocklist.new", "w");
+    if (!dst) { blUpRespond(c, 500, "fs open failed"); c.stop(); continue; }
+    if (!isSig && clen > 0) blDlTotal = (uint32_t)clen;
+    long left = clen > 0 ? clen : -1;
+    uint32_t stall = 0;
+    bool ioFail = false;
+    while (c.connected() && left != 0) {
+      int avail = c.available();
+      if (!avail) {
+        if (++stall > 15000) { ioFail = true; break; }  // ~30 s silent socket
+        delay(2);
+        continue;
+      }
+      stall = 0;
+      int want = avail > (int)sizeof(rb) ? (int)sizeof(rb) : avail;
+      if (left > 0 && want > left) want = (int)left;
+      int n = c.read(rb, want);
+      if (n <= 0) continue;
+      if (dst.write(rb, n) != (size_t)n) { ioFail = true; break; }
+      if (left > 0) left -= n;
+      blDlBytes += (uint32_t)n;
+      lastActivity = millis();
+    }
+    dst.close();
+    c.stop();
+    if (ioFail || (clen > 0 && left != 0)) {
+      msg = "upload interrupted";
+      failed = true;
+      break;
+    }
+    if (isSig) gotSig = true; else gotBin = true;
+    blUpRespond(c, 200, isSig ? "sig ok" : "bin ok");
+    if (gotBin && gotSig) break;
+  }
+  if (!gotBin) {
+    LittleFS.remove("/blocklist.new");
+    LittleFS.remove("/blocklist.new.sig");
+    msg = "no .bin received (3 min timeout)";
+  } else if (failed) {
+    LittleFS.remove("/blocklist.new");
+    LittleFS.remove("/blocklist.new.sig");
+  } else {
+    msg = gotSig ? "upload complete (with sig)" : "upload complete";
+  }
+  blDlOk = gotBin && !failed;
+  blDlMsg = msg;
+  blDlDone = true;
+  srv.end();
+  vTaskDelete(nullptr);
+}
+
+// loopTask side: drop the live list (~1x staging), then the task owns
+// /blocklist.new* until finishBlocklistUpdate() commits.
+static bool requestBlocklistUpload() {
+  if (blUpdateBusy) { updateStatus = "update already in progress"; return false; }
+  if (WiFi.status() != WL_CONNECTED) {
+    updateStatus = "wifi not connected [" + netDiag() + "]";
+    LOG("[upload] %s\n", updateStatus.c_str());
+    return false;
+  }
+  beginBlocklistSwap();
+  blDlUrl = "";
+  blDlMsg = ""; blDlOk = false; blDlDone = false; blDlUpload = true;
+  blDlBytes = 0; blDlTotal = 0;
+  blUpdateBusy = true;
+  updateStatus = "waiting for blocklist upload on port 8081...";
+  if (xTaskCreatePinnedToCore(blUpTask, "blup", 10240, nullptr, 1, nullptr, 0) != pdPASS) {
+    blUpdateBusy = false;
+    updateStatus = "upload task create failed";
+    LOGN("[upload] task create failed");
+    return false;
+  }
+  LOG("[upload] raw upload server started on :%u\n", (unsigned)BLUP_PORT);
+  return true;
 }
 
 
@@ -5182,7 +5318,6 @@ void setup() {
     if (!checkAuth()) { web.send(401, "text/plain", "auth required"); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     authSession = "";
     web.sendHeader("Set-Cookie", "ab_sess=; Path=/; Max-Age=0; SameSite=Strict; HttpOnly");
     web.send(200, "text/plain", "logged out");
@@ -5205,7 +5340,6 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
     String mode = web.arg("dns_mode");
     UpstreamMode requestedMode;
@@ -5288,7 +5422,6 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     long minutes = web.arg("m").toInt();
     String message;
     if (!rewriteAdd(web.arg("d").c_str(), web.arg("t").c_str(), (uint32_t)minutes, message)) {
@@ -5300,7 +5433,6 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     String message;
     if (!rewriteRemove(web.arg("d").c_str(), web.arg("t").c_str(), message)) {
       web.send(400, "text/plain", message); return;
@@ -5311,7 +5443,6 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     long seconds = web.arg("s").toInt();
     blockingOn = false;
     resumeAt = seconds > 0 ? millis() + (uint32_t)seconds * 1000UL : 0;
@@ -5321,7 +5452,6 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     blockingOn = true; resumeAt = 0;
     web.send(200, "text/plain", "resumed");
   });
@@ -5329,7 +5459,6 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     if (web.hasArg("u")) {
       String u = web.arg("u"); normalizeUpdateUrl(u);
       String host = u.substring(u.indexOf("://") + 3);
@@ -5354,8 +5483,14 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     requestBlocklistUpdate(updateUrl);
+    web.send(200, "text/plain", updateStatus);
+  });
+  web.on("/api/blocklist/uploadstart", HTTP_POST, []() {
+    if (!checkAuth()) { requireAuth(); return; }
+    if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+    requestBlocklistUpload();
     web.send(200, "text/plain", updateStatus);
   });
   web.on("/api/blocklist/upload", HTTP_POST, handleUploadDone, handleUpload);
@@ -5367,7 +5502,6 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     String current = web.arg("current"), next = web.arg("next");
     if (!verifyPassword(current)) { web.send(400, "text/plain", "current password is incorrect"); return; }
     if (next.length() < 10 || next.length() > 64) {
@@ -5385,7 +5519,6 @@ void setup() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
-  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     web.send(200, "text/plain", "cleared - rebooting into setup portal");
     LittleFS.remove("/wifi.cfg");
     delay(500);
@@ -5538,7 +5671,8 @@ void loop() {
     static uint32_t blStatMs = 0;
     if (blDlTotal && (uint32_t)(millis() - blStatMs) > 2000) {
       blStatMs = millis();
-      updateStatus = "downloading blocklist... " +
+      updateStatus = String(blDlUpload ? "uploading" : "downloading") +
+                     " blocklist... " +
                      String((uint32_t)((uint64_t)blDlBytes * 100 / blDlTotal)) + "%";
     }
   }

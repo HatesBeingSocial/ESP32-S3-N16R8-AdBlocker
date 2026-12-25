@@ -705,6 +705,30 @@ once per machine).
     `blocklist` first. Verified live: 8.75 MB download → sig verified →
     `ok: 1725194 domains, signed`, no reboot, DNS stayed up. Both envs
     build; flashed to COM4.
+60. **Raw blocklist upload task (2026-10-17)** — manual `.bin` upload
+    still died: WebServer's multipart parser reads the body ONE BYTE PER
+    CALL inside a single `handleClient()` (`_uploadReadByte` + boundary
+    check). 8.75 MB ≈ 8.75M iterations → >100 s with loop() fully blocked
+    → browser/proxy timeout = "lost connection"; a >30 s socket stall in
+    its `delay(2)` busy-wait trips the task watchdog → reboot. Serial log
+    showed `[ota] aborted` ~104 s in, then auto-update refetched.
+    Fix mirrors the remote path: `POST /api/blocklist/uploadstart`
+    (checkToken) → `requestBlocklistUpload()` drops the live list via
+    `beginBlocklistSwap()` and spawns `blUpTask` ("blup", core 0,
+    10 KB stack) — a tiny HTTP server on **port 8081** that `read()`s
+    4 KB chunks (WiFi-speed). Routes: `POST /bin` → `/blocklist.new`,
+    `POST /sig` → `/blocklist.new.sig` (optional, 8 s idle window after
+    .bin). Auth via `X-CSRF-Token` header or `?t=`; minimal CORS
+    (OPTIONS→204, `Access-Control-Allow-Origin: *`). 30 s socket-stall
+    abort, 3 min server cap, progress via `blDlBytes`/`blDlTotal`
+    (`blDlUpload` switches status to "uploading"). On finish sets
+    `blDlDone`/`blDlOk` → `finishBlocklistUpdate()` commits identically
+    to remote. While `blUpdateBusy` the old multipart
+    `/api/blocklist/upload` is also refused (409) so it can't race.
+    Dashboard: `blFile` input gained `multiple` (select .bin+.sig
+    together); `blUpload` onclick now calls uploadstart then raw-fetches
+    each file to `:8081` (const `BLUP_PORT=8081`). Verified: `s3`/`s3-usb`
+    build, `dash_check.js` regenerated + esprima OK.
 
 ## 5. Conventions & rules
 
