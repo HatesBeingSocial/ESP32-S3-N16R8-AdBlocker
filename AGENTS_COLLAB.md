@@ -47,7 +47,7 @@ pio test -e native           # host unit tests for qol_util.h
 - **Pages**: Overview, Query Log, Statistics, Blocklist & Rules, Rewrites, Clients, Network, Device — each in its own `<section>` with unique `id`.
 - **Section switching**: `showSec(id)` function toggles `hidden` attribute on sections and updates sidebar link `.on` class.
 - **Header**: Date/time pills, theme toggle, Flush DNS button, Reboot button, and Log Out button. Brand and device/upstream status pills sit at the top of the sidebar.
-- **Responsive**: Desktop sidebar starts at the page top, overlays the left side of the sticky top bar, and fills the viewport height; mobile sidebar is fixed to the viewport top and remains off-screen until opened.
+- **Responsive**: Desktop sidebar starts at the page top, overlays the left side of the sticky top bar, and fills the viewport height; mobile sidebar is fixed off-screen until opened, with its brand/status group at the top beside the hamburger. Mobile header keeps date/time pills in a compact row above its actions.
 
 ## 3. Firmware architecture (src/main.cpp)
 
@@ -865,6 +865,10 @@ once per machine).
     the desktop sidebar to the viewport top and layered it above the sticky
     header. Kept the mobile slide-in positioning unchanged. Verified preview
     layout and both firmware builds.
+76. **Mobile header and sidebar spacing (2026-12-25)** — in
+    `src/dashboard_html.h`, restored the date/time pills in a dedicated mobile
+    header row and moved the mobile sidebar brand/status group to the top,
+    clear of the hamburger. Verified mobile preview and both firmware builds.
 
 ## 5. Conventions & rules
 

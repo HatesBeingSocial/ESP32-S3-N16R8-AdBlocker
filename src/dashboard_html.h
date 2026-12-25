@@ -61,7 +61,8 @@ a.pill.is-info{border-color:var(--accent);color:var(--accent)}
 .hamburger:focus{outline:2px solid var(--focus);outline-offset:2px}
 @media (max-width:768px){
 .hamburger{display:flex}
-.sidebar{position:fixed;top:0;left:0;width:240px;height:100vh;max-height:100vh;margin-top:0;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);padding:60px 12px 14px;z-index:15;transform:translateX(-100%);transition:transform .3s ease-in-out}
+.sidebar{position:fixed;top:0;left:0;width:240px;height:100vh;max-height:100vh;margin-top:0;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);padding:10px 12px 14px;z-index:15;transform:translateX(-100%);transition:transform .3s ease-in-out}
+.sidebar .header-left{padding-left:48px}
 .sidebar.open{transform:translateX(0)}
 .sidebar a{display:block;padding:12px 14px;font-size:14px;margin:0 0 4px}
 .sidebar a:hover{background:var(--raised);color:var(--ink)}
@@ -69,7 +70,7 @@ a.pill.is-info{border-color:var(--accent);color:var(--accent)}
 }
 @media (max-width:480px){
 .hamburger{top:10px;left:10px;padding:6px 8px;font-size:16px}
-.sidebar{top:0;left:0;width:220px;padding:55px 10px 12px}
+.sidebar{top:0;left:0;width:220px;padding:10px 10px 12px}
 .sidebar a{padding:10px 12px;font-size:13.5px}
 }
 main{flex:1;min-width:0;padding:14px 20px 80px}
@@ -216,7 +217,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 .pweye:not(:disabled):hover{color:var(--ink);background:none;border-color:transparent;box-shadow:none;filter:none;transform:translateY(-50%)}
 .pweye:not(:disabled):active{transform:translateY(-50%) scale(.92);box-shadow:none;filter:none}
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
-@media (max-width:700px){.bar{flex-wrap:wrap}.header-right{margin-left:auto}.right-pills{display:none}html{scroll-padding-top:124px}}
+@media (max-width:700px){.bar{flex-wrap:wrap}.header-right{width:100%;margin-left:0;display:grid;grid-template-columns:repeat(4,max-content);justify-content:end;gap:4px}.right-pills{display:flex;flex-direction:row;grid-column:1/-1;justify-self:end;gap:4px}html{scroll-padding-top:124px}}
 @media (max-width:768px){
 html{scroll-padding-top:124px}
 main{padding:10px 12px 50px}
