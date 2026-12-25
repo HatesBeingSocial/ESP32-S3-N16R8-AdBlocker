@@ -43,11 +43,11 @@ pio test -e native           # host unit tests for qol_util.h
 - `pio` may not be on PATH in all shells: `~/.platformio/penv/Scripts/pio.exe`.
 
 ## Dashboard UI structure
-- **Layout**: Fixed sidebar navigation (200px width, sticky below header) on the left, main content area on the right. Mobile (<768px): sidebar collapses to horizontal scrollable row.
+- **Layout**: Fixed sidebar navigation (200px width, sticky below header) on the left, main content area on the right. Sidebar begins with the brand and device/upstream status pills, followed by section links. Mobile (<768px): sidebar becomes a slide-in overlay; its brand and status pills are visible only while open.
 - **Pages**: Overview, Query Log, Statistics, Blocklist & Rules, Rewrites, Clients, Network, Device — each in its own `<section>` with unique `id`.
 - **Section switching**: `showSec(id)` function toggles `hidden` attribute on sections and updates sidebar link `.on` class.
-- **Header**: Brand logo, status pills (blocking state, upstream, date, time, uptime), theme toggle, Flush DNS button, Reboot button, Log Out button.
-- **Responsive**: Main content uses `flex:1` with `min-height: calc(100vh - 64px)` to ensure sidebar reaches viewport bottom on all pages.
+- **Header**: Date/time pills, theme toggle, Flush DNS button, Reboot button, and Log Out button. Brand and device/upstream status pills sit at the top of the sidebar.
+- **Responsive**: Desktop sidebar sits below the sticky top bar; mobile sidebar is fixed to the viewport top and remains off-screen until opened.
 
 ## 3. Firmware architecture (src/main.cpp)
 
@@ -151,10 +151,10 @@ in sidebar: Overview, Query Log (`#dnslog`), Statistics (`#qstats`),
 Blocklist & Rules (`#lists`), Rewrites (`#rewrites`), Clients (`#clients`),
 Network (`#settings`), Device (`#device`).
 
-Header status groups device IP and upstream resolver on the left; time above
-date and theme/flush/reboot/logout actions sit on the right. IP and resolver
-pills are state-colored; date and time use neutral styling. Overview shows
-live query stats and blocking controls; resolver status is in the header.
+Brand and device IP/upstream resolver status sit above the sidebar links;
+date/time and theme/flush/reboot/logout actions remain in the top header.
+IP and resolver pills are state-colored; date and time use neutral styling.
+Overview shows live query stats and blocking controls.
 Query Log timezone selector displays only the UTC offset until opened, when
 each option includes its representative city.
 
@@ -164,8 +164,8 @@ per-section (`dl*`, `qs*`, `c*`). Sections lazy-load on tab switch
 (`loadDnsLog`, `loadQStats`); dnslog+qstats re-poll every 3 s while open.
 
 **Responsive**: Desktop (≥768px): fixed sidebar (200px) + main content.
-Mobile (<768px): collapsible hamburger sidebar (overlay with backdrop,
-auto-close on navigation/backdrop click, body scroll lock). Breakpoints:
+Mobile (<768px): collapsible hamburger sidebar (slide-in overlay, auto-close
+on navigation/backdrop click, body scroll lock). Breakpoints:
 - **768px**: reduced padding (10px/12px), tiles 2-column, hero 32px,
   buttons/inputs 32px min-height, tables 12px font min-width 550px
 - **480px**: tiles 1-column, hero 26px, buttons/inputs 30px min-height,
@@ -855,6 +855,12 @@ once per machine).
 73. **Dashboard documentation refresh (2026-12-25)** — updated README dashboard
     overview/query-log descriptions and corrected the dashboard architecture
     and header-pill notes in this handoff to match current UI behavior.
+74. **Sidebar brand and status placement (2026-12-25)** — in
+    `src/dashboard_html.h`, moved the brand and device/upstream status pills
+    from the top header to the top of the sidebar, leaving date/time and header
+    actions in the top bar. The mobile sidebar's existing off-canvas behavior
+    now also hides the brand/status group until the sidebar opens. Verified
+    desktop/mobile preview, JavaScript syntax, and both firmware builds.
 
 ## 5. Conventions & rules
 

@@ -35,6 +35,8 @@ a{color:var(--accent)}a:hover{text-decoration:none}code{background:var(--raised)
 .top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
 .bar{width:100%;margin:0;padding:10px 12px;display:flex;gap:8px 12px;align-items:center}
 .header-left{display:flex;align-items:center;gap:12px}
+.sidebar .header-left{flex-direction:column;align-items:flex-start;gap:12px;margin:0 0 16px}
+.sidebar .left-pills{align-items:flex-start}
 .header-right{display:flex;align-items:center;gap:8px;margin-left:auto}
 .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.01em}.brand svg{color:var(--good)}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
@@ -59,7 +61,6 @@ a.pill.is-info{border-color:var(--accent);color:var(--accent)}
 .hamburger:focus{outline:2px solid var(--focus);outline-offset:2px}
 @media (max-width:768px){
 .hamburger{display:flex}
-.brand{margin-left:48px}
 .sidebar{position:fixed;top:0;left:0;width:240px;height:100vh;max-height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);padding:60px 12px 14px;z-index:15;transform:translateX(-100%);transition:transform .3s ease-in-out}
 .sidebar.open{transform:translateX(0)}
 .sidebar a{display:block;padding:12px 14px;font-size:14px;margin:0 0 4px}
@@ -215,7 +216,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 .pweye:not(:disabled):hover{color:var(--ink);background:none;border-color:transparent;box-shadow:none;filter:none;transform:translateY(-50%)}
 .pweye:not(:disabled):active{transform:translateY(-50%) scale(.92);box-shadow:none;filter:none}
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
-@media (max-width:700px){.bar{flex-wrap:wrap}.header-left{flex:1}.header-right{margin-left:auto}.right-pills{display:none}html{scroll-padding-top:124px}}
+@media (max-width:700px){.bar{flex-wrap:wrap}.header-right{margin-left:auto}.right-pills{display:none}html{scroll-padding-top:124px}}
 @media (max-width:768px){
 html{scroll-padding-top:124px}
 main{padding:10px 12px 50px}
@@ -286,12 +287,13 @@ th,td{padding:5px 5px}
 </form></div>
 <header class=top><div class=bar>
 <button class=hamburger id=hamburger aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
-<div class=header-left><div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
-<div class="pills left-pills"><span id=pBlock class=pill><span>IP · …</span></span><span id=pUp class=pill><span>…</span></span></div></div>
 <div class=header-right><div class="pills right-pills"><span id=pTime class=pill><span>…</span></span><span id=pDate class=pill><span>…</span></span></div>
 <button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class="header-action">Flush DNS</button><button id=reboot class="header-action">Reboot</button><button id=logout class="header-action">Log Out</button></div></div></header>
 <div style="display:flex;min-height:calc(100vh-64px)">
-<nav class=sidebar id=sidebar aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav>
+<nav class=sidebar id=sidebar aria-label=Sections>
+<div class=header-left><div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
+<div class="pills left-pills"><span id=pBlock class=pill><span>IP · …</span></span><span id=pUp class=pill><span>…</span></span></div></div>
+<a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav>
 <main>
 <div id=offline class="banner bad" hidden><p><b>Can't reach the device.</b> Retrying every few seconds; the page keeps the last values.</p></div>
 <section id=overview aria-labelledby=hOv><h2 id=hOv class=sr>Overview</h2>
