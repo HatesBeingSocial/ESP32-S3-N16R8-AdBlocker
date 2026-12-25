@@ -251,10 +251,10 @@ function renderClients(){if(!last)return;const f=$('cFilter').value.trim().toLow
   if(c.banned){ip.append(' ',el('span','banned','tag'))}
   const sh=el('td'),bar=el('div',undefined,'mini'),tot=c.blocked+c.allowed;bar.style.width=Math.max(6,100*tot/max)+'%';bar.title=pct(c.blocked,tot)+'% blocked';
   for(const [n,v] of [[c.allowed,'--s-allowed'],[c.blocked,'--s-blocked']])if(n){const i=el('i');i.style.flexGrow=n;i.style.background='var('+v+')';bar.append(i)}sh.append(bar);
-  const ac=el('td');ac.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto';const rn=el('button','Rename','hv-accent');
+  const ac=el('td'),acw=el('div');acw.style.cssText='display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;align-items:center';const rn=el('button','Rename','hv-accent');
   rn.setAttribute('aria-label','Rename client '+c.ip);
   rn.onclick=()=>openRename(c);
-  ac.append(rn,b);tr.append(ip,el('td',c.mac.toUpperCase(),'mono ink2'),el('td',fmt(c.allowed),'n'),el('td',fmt(c.blocked),'n'),sh,ac);return tr}));
+  acw.append(rn,b);ac.append(acw);tr.append(ip,el('td',c.mac.toUpperCase(),'mono ink2'),el('td',fmt(c.allowed),'n'),el('td',fmt(c.blocked),'n'),sh,ac);return tr}));
  if(!shown.length){const tr=el('tr'),td=el('td',list.length?'No client matches the filter':'No clients yet','hint');td.colSpan=6;tr.append(td);tb.append(tr)}}
 $('cFilter').oninput=renderClients;
 let rnClient=null;
@@ -418,10 +418,10 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
   dm.append(e.d);qt.title='qtype '+e.q;rs.append(el('span',e.r,'tag'),document.createTextNode(' '));
   rs.firstChild.style.color=e.r==='blocked'?'var(--bad-ink)':e.r==='failed'?'var(--warn-ink)':e.r==='rewritten'?'var(--accent)':'var(--good-ink)';
   ac.append(el('span',DL_REASON[e.w]||'','hint'));
-  const ac2=el('td');ac2.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
-  if(e.r==='blocked'||e.r==='failed'){const b=el('button','Allow','allowbtn');b.onclick=()=>api('/api/rules/add',{list:'allow',d:e.d});ac2.append(b)}
-  if(e.r==='allowed'||e.r==='failed'){const b=el('button','Block','blkbtn');b.onclick=()=>api('/api/rules/add',{list:'block',d:e.d});ac2.append(b)}
-  tr.append(tm,ip,dm,qt,rs,ac,ac2);return tr}));
+  const ac2=el('td'),acw=el('div');acw.style.cssText='display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;align-items:center';
+  if(e.r==='blocked'||e.r==='failed'){const b=el('button','Allow','allowbtn');b.onclick=()=>api('/api/rules/add',{list:'allow',d:e.d});acw.append(b)}
+  if(e.r==='allowed'||e.r==='failed'){const b=el('button','Block','blkbtn');b.onclick=()=>api('/api/rules/add',{list:'block',d:e.d});acw.append(b)}
+  ac2.append(acw);tr.append(tm,ip,dm,qt,rs,ac,ac2);return tr}));
  $('dlEmpty').textContent=rows.length?'':'No queries'+(f||dlClient.trim()||dlResult||dlDate?' match the filters':dlData.on?' yet':' (collection paused)')}
 async function loadDnsLog(){try{const r=await fetch('/dnslog',{cache:'no-store'});if(r.ok){dlData=await r.json();tzMin=dlData.tz||0;syncTzSel();syncDlClients();syncDlSug();renderDnsLog()}}catch(e){}}
 // Top queries card (overview) - busiest domains by total hits, Pi-hole style.
@@ -469,7 +469,7 @@ function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){f
  [480,'Beijing'],[525,'Eucla'],[540,'Tokyo'],[570,'Adelaide'],[600,'Sydney'],[630,'Lord Howe'],
  [660,'Solomon Is.'],[690,'Norfolk'],[720,'Auckland'],[765,'Chatham'],[780,'Tonga'],[840,'Kiritimati']];
  for(const [m,city] of zones){const h=m/60,sign=m<0?'-':'+',a=Math.abs(h),hh=Math.floor(a),mm=Math.round((a-hh)*60);
-  const o=el('option',sign+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' '+city);o.value=m;s.append(o)}
+  const o=el('option','UTC '+sign+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' '+city);o.value=m;s.append(o)}
  s.value=String(tzMin);s.onchange=()=>{tzMin=+s.value;api('/settz',{off:s.value})}})();
 function syncDlSug(){const s=new Set();for(const e of dlData.e){s.add(e.d);s.add(e.ip)}dlSugSet=[...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}
 function dlSugItems(v){v=(v||'').trim().toLowerCase();if(!v)return[];return dlSugSet.filter(t=>t.toLowerCase().includes(v)).slice(0,12)}
@@ -496,9 +496,9 @@ function renderQStats(){const tb=$('qsT').tBodies[0];if(!tb||!qsData)return;
  const shown=rows.filter(r=>qsFilter==='all'||r.k===qsFilter);
  const topN=qsTop>0?Math.min(qsTop,qsData.cap||qsTop):shown.length,disp=shown.slice(0,topN);
  $('qsInfo').textContent='Show '+topN+': '+disp.length+' of '+shown.length+' rows'+(qsData.e.length?' ('+qsData.e.length+' tracked)':'');
- tb.replaceChildren(...disp.map(r=>{const tr=el('tr'),[cls,lab]=QS_CATS[r.k],hits=el('td',undefined,'n');
-  hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
-  tr.append(el('td',r.e.d,'mono'),el('td',r.e.ip,'mono'),hits);return tr}));
+ tb.replaceChildren(...disp.map(r=>{const tr=el('tr'),[cls,lab]=QS_CATS[r.k],qt=el('td',qtypeName(r.e.q),'mono'),hits=el('td',undefined,'n');
+  qt.title='qtype '+r.e.q;hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
+  tr.append(el('td',r.e.d,'mono'),qt,el('td',r.e.ip,'mono'),hits);return tr}));
  $('qsEmpty').textContent=shown.length?'':'No statistics yet'}
 async function loadQStats(){try{const r=await fetch('/querystats',{cache:'no-store'});if(r.ok){qsData=await r.json();renderQStats()}}catch(e){}}
 $('qsTop').onchange=e=>{qsTop=+e.target.value;renderQStats()};

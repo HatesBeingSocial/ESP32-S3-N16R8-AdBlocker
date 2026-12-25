@@ -127,6 +127,26 @@ input[type=checkbox]{min-height:0;width:16px;height:16px;accent-color:var(--acce
 .tqn{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2);min-width:3.5em}
 table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
 th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}tr:last-child td{border-bottom:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+#dlT th,#dlT td,#qsT th,#qsT td,#clientT th,#clientT td{text-align:center;padding:10px 12px;line-height:1.4}
+#dlT th,#qsT th,#clientT th{padding-top:11px;padding-bottom:11px;white-space:nowrap}
+#dlT tbody tr:hover,#qsT tbody tr:hover,#clientT tbody tr:hover{background:var(--raised)}
+#dlT{table-layout:fixed;min-width:820px}
+#dlT th,#dlT td{padding:9px 10px}
+#dlT th:nth-child(1){width:13%}#dlT th:nth-child(2){width:15%}#dlT th:nth-child(3){width:29%}#dlT th:nth-child(4){width:7%}#dlT th:nth-child(5){width:10%}#dlT th:nth-child(6){width:11%}#dlT th:nth-child(7){width:15%}
+#dlT td:nth-child(1),#dlT td:nth-child(4),#dlT td:nth-child(5),#dlT td:nth-child(6),#dlT td:nth-child(7){white-space:nowrap}
+#dlT td:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dlT td:nth-child(2)>div{overflow:hidden;text-overflow:ellipsis}
+#dlT td:nth-child(3){overflow-wrap:anywhere;word-break:break-word}
+#dlT td:nth-child(7) button{padding:5px 10px;min-height:30px;font-size:12.5px}
+#qsT{table-layout:fixed;min-width:540px}
+#qsT th:nth-child(1){width:44%}#qsT th:nth-child(2){width:12%}#qsT th:nth-child(3){width:22%}#qsT th:nth-child(4){width:22%}
+#qsT td:nth-child(1){overflow-wrap:anywhere;word-break:break-word}
+#qsT td:nth-child(2),#qsT td:nth-child(3),#qsT td:nth-child(4){white-space:nowrap;font-variant-numeric:tabular-nums}
+#clientT{table-layout:fixed;min-width:680px}
+#clientT th:nth-child(1){width:22%}#clientT th:nth-child(2){width:19%}#clientT th:nth-child(3){width:10%}#clientT th:nth-child(4){width:10%}#clientT th:nth-child(5){width:18%}#clientT th:nth-child(6){width:21%}
+#clientT td:nth-child(1),#clientT td:nth-child(2),#clientT td:nth-child(3),#clientT td:nth-child(4),#clientT td:nth-child(6){white-space:nowrap}
+#clientT td:nth-child(1){overflow:hidden;text-overflow:ellipsis}
+#clientT td:nth-child(3),#clientT td:nth-child(4){font-variant-numeric:tabular-nums}
 .tw{overflow-x:auto}#rwT td:nth-child(3){white-space:nowrap}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12.5px}
 .mini{display:flex;gap:2px;height:8px;min-width:60px}.mini i{display:block;border-radius:2px}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--ink2);white-space:nowrap}
@@ -167,10 +187,11 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 #rnDlg .row,#wfDlg .row{justify-content:flex-end;margin-bottom:0;margin-top:14px}
 [data-auth=wait] .top,[data-auth=wait] main,[data-auth=wait] #login,[data-auth=wait] .sidebar,[data-auth=out] .top,[data-auth=out] main,[data-auth=out] .sidebar,[data-auth=in] #login{display:none}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px}#loginForm{width:min(100%,360px);display:flex;flex-direction:column;gap:12px;padding:24px}
-#loginForm .fld{flex:none}#loginForm input{min-height:44px}#loginForm button{min-height:44px}#loginForm p{margin:0}.err{color:var(--bad-ink)}
-.pwwrap{position:relative;display:block}.pwwrap input{width:100%;padding-right:44px}
-.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;min-height:0;padding:6px;margin:0;background:none;border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center}
-.pweye:not(:disabled):hover{color:var(--ink);background:none;border-color:transparent;box-shadow:none;filter:none}
+#loginForm .fld{flex:none}#loginForm input{min-height:44px}#loginForm>button{min-height:44px}#loginForm p{margin:0}.err{color:var(--bad-ink)}
+.pwwrap{position:relative;display:block;width:100%}.pwwrap input{width:100%;padding-right:42px}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto!important;min-height:0!important;height:auto;padding:6px!important;margin:0;background:none;border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:0}
+.pweye:not(:disabled):hover{color:var(--ink);background:none;border-color:transparent;box-shadow:none;filter:none;transform:translateY(-50%)}
+.pweye:not(:disabled):active{transform:translateY(-50%) scale(.92);box-shadow:none;filter:none}
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
 @media (max-width:700px){#theme,#dnsflush,#reboot,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
 @media (max-width:768px){
@@ -192,7 +213,7 @@ main{padding:10px 12px 50px}
 .fld{flex:1 1 auto!important}
 #cFilter{flex:1 1 auto!important;width:100%}
 .row>input:not([type=checkbox]),.row>select{width:100%;flex:1 1 100%}
-.row button{width:100%}
+.row button:not(.pweye){width:100%}
 .dlbar{flex-direction:column;align-items:stretch;gap:8px}
 .dlfilters{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
 .dlfilters>#dlSug,.dlfilters>#dlCombo{flex:1 1 calc(50% - 3px);min-width:0}
@@ -280,7 +301,7 @@ th,td{padding:5px 5px}
 <div class=combo id=dlSug><input id=dlFilter type=search placeholder="Filter domain, IP or result" aria-label="Filter query log" autocomplete=off><div id=dlSugList class=combo-list hidden></div></div>
 <div class=combo id=dlCombo><input id=dlClient placeholder="All clients" aria-label="Filter by client" autocomplete=off><div id=dlComboList class=combo-list hidden></div></div>
 <select id=dlResult aria-label="Filter by result"><option value="">All results<option value=allowed style="color:var(--good-ink)">Allowed<option value=blocked style="color:var(--bad-ink)">Blocked<option value=failed style="color:var(--warn-ink)">Failed<option value=rewritten style="color:var(--accent)">Rewritten</select>
-<span class="hint dl-tz" style="display:inline-flex;align-items:center;gap:6px;margin:0">UTC<select id=tzOff aria-label="Time zone"></select></span>
+<span class="hint dl-tz" style="display:inline-flex;align-items:center;gap:6px;margin:0"><select id=tzOff aria-label="Time zone"></select></span>
 <input id=dlDate type=date aria-label="Filter by date">
 </div>
 <div class=dlactions><button id=dlPause class=warn>Pause</button><button id=dlClear class=danger>Clear log</button></div></div>
@@ -293,7 +314,7 @@ th,td{padding:5px 5px}
 <label class=hint style="display:inline-flex;align-items:center;gap:6px;margin:0">Show<select id=qsTop aria-label="Rows to show"><option value=0>All<option value=10>10<option value=25>25<option value=50>50<option value=100>100<option value=250>250<option value=500>500</select></label>
 <span class=hint id=qsInfo style="align-self:center"></span>
 <button id=qsReset class=danger style="margin-left:auto">Reset Counters</button></div>
-<div class=tw style="margin-top:10px"><table id=qsT><thead><tr><th>Domain</th><th>Client</th><th class=n>Hits</th></tr></thead><tbody></tbody></table></div>
+<div class=tw style="margin-top:10px"><table id=qsT><thead><tr><th>Domain</th><th>Type</th><th>Client</th><th class=n>Hits</th></tr></thead><tbody></tbody></table></div>
 <div class=hint id=qsEmpty></div></div></section>
 
 <section id=lists hidden><h2>Blocklist &amp; Rules</h2><div class=grid id=blGrid>
@@ -326,7 +347,7 @@ th,td{padding:5px 5px}
 </div></section>
 
 <section id=clients hidden><h2>Clients</h2><div class=card id=clientCard><div class=row style=margin-top:0><input id=cFilter type=search placeholder="Filter by IP or MAC" aria-label="Filter clients" style="flex:0 1 260px"><span class=legend style=margin:0><span class=key><i class=sw style=background:var(--s-allowed)></i>allowed</span><span class=key><i class=sw style=background:var(--s-blocked)></i>blocked</span></span></div>
-<div class=tw><table id=clientT><thead><tr><th>Device</th><th>MAC</th><th class=n>Allowed</th><th class=n>Blocked</th><th style=width:22%>Share</th><th></th></tr></thead><tbody></tbody></table></div></div></section>
+<div class=tw><table id=clientT><thead><tr><th>Device</th><th>MAC</th><th class=n>Allowed</th><th class=n>Blocked</th><th>Share</th><th>Action</th></tr></thead><tbody></tbody></table></div></div></section>
 
 <section id=settings hidden><h2>Network</h2><div id=networkCards class=grid>
 <div class=card><h3>Upstream DNS Resolver</h3><form id=cfg>
@@ -670,10 +691,10 @@ function renderClients(){if(!last)return;const f=$('cFilter').value.trim().toLow
   if(c.banned){ip.append(' ',el('span','banned','tag'))}
   const sh=el('td'),bar=el('div',undefined,'mini'),tot=c.blocked+c.allowed;bar.style.width=Math.max(6,100*tot/max)+'%';bar.title=pct(c.blocked,tot)+'% blocked';
   for(const [n,v] of [[c.allowed,'--s-allowed'],[c.blocked,'--s-blocked']])if(n){const i=el('i');i.style.flexGrow=n;i.style.background='var('+v+')';bar.append(i)}sh.append(bar);
-  const ac=el('td');ac.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto';const rn=el('button','Rename','hv-accent');
+  const ac=el('td'),acw=el('div');acw.style.cssText='display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;align-items:center';const rn=el('button','Rename','hv-accent');
   rn.setAttribute('aria-label','Rename client '+c.ip);
   rn.onclick=()=>openRename(c);
-  ac.append(rn,b);tr.append(ip,el('td',c.mac.toUpperCase(),'mono ink2'),el('td',fmt(c.allowed),'n'),el('td',fmt(c.blocked),'n'),sh,ac);return tr}));
+  acw.append(rn,b);ac.append(acw);tr.append(ip,el('td',c.mac.toUpperCase(),'mono ink2'),el('td',fmt(c.allowed),'n'),el('td',fmt(c.blocked),'n'),sh,ac);return tr}));
  if(!shown.length){const tr=el('tr'),td=el('td',list.length?'No client matches the filter':'No clients yet','hint');td.colSpan=6;tr.append(td);tb.append(tr)}}
 $('cFilter').oninput=renderClients;
 let rnClient=null;
@@ -837,10 +858,10 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
   dm.append(e.d);qt.title='qtype '+e.q;rs.append(el('span',e.r,'tag'),document.createTextNode(' '));
   rs.firstChild.style.color=e.r==='blocked'?'var(--bad-ink)':e.r==='failed'?'var(--warn-ink)':e.r==='rewritten'?'var(--accent)':'var(--good-ink)';
   ac.append(el('span',DL_REASON[e.w]||'','hint'));
-  const ac2=el('td');ac2.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
-  if(e.r==='blocked'||e.r==='failed'){const b=el('button','Allow','allowbtn');b.onclick=()=>api('/api/rules/add',{list:'allow',d:e.d});ac2.append(b)}
-  if(e.r==='allowed'||e.r==='failed'){const b=el('button','Block','blkbtn');b.onclick=()=>api('/api/rules/add',{list:'block',d:e.d});ac2.append(b)}
-  tr.append(tm,ip,dm,qt,rs,ac,ac2);return tr}));
+  const ac2=el('td'),acw=el('div');acw.style.cssText='display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;align-items:center';
+  if(e.r==='blocked'||e.r==='failed'){const b=el('button','Allow','allowbtn');b.onclick=()=>api('/api/rules/add',{list:'allow',d:e.d});acw.append(b)}
+  if(e.r==='allowed'||e.r==='failed'){const b=el('button','Block','blkbtn');b.onclick=()=>api('/api/rules/add',{list:'block',d:e.d});acw.append(b)}
+  ac2.append(acw);tr.append(tm,ip,dm,qt,rs,ac,ac2);return tr}));
  $('dlEmpty').textContent=rows.length?'':'No queries'+(f||dlClient.trim()||dlResult||dlDate?' match the filters':dlData.on?' yet':' (collection paused)')}
 async function loadDnsLog(){try{const r=await fetch('/dnslog',{cache:'no-store'});if(r.ok){dlData=await r.json();tzMin=dlData.tz||0;syncTzSel();syncDlClients();syncDlSug();renderDnsLog()}}catch(e){}}
 // Top queries card (overview) - busiest domains by total hits, Pi-hole style.
@@ -888,7 +909,7 @@ function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){f
  [480,'Beijing'],[525,'Eucla'],[540,'Tokyo'],[570,'Adelaide'],[600,'Sydney'],[630,'Lord Howe'],
  [660,'Solomon Is.'],[690,'Norfolk'],[720,'Auckland'],[765,'Chatham'],[780,'Tonga'],[840,'Kiritimati']];
  for(const [m,city] of zones){const h=m/60,sign=m<0?'-':'+',a=Math.abs(h),hh=Math.floor(a),mm=Math.round((a-hh)*60);
-  const o=el('option',sign+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' '+city);o.value=m;s.append(o)}
+  const o=el('option','UTC '+sign+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' '+city);o.value=m;s.append(o)}
  s.value=String(tzMin);s.onchange=()=>{tzMin=+s.value;api('/settz',{off:s.value})}})();
 function syncDlSug(){const s=new Set();for(const e of dlData.e){s.add(e.d);s.add(e.ip)}dlSugSet=[...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}
 function dlSugItems(v){v=(v||'').trim().toLowerCase();if(!v)return[];return dlSugSet.filter(t=>t.toLowerCase().includes(v)).slice(0,12)}
@@ -915,9 +936,9 @@ function renderQStats(){const tb=$('qsT').tBodies[0];if(!tb||!qsData)return;
  const shown=rows.filter(r=>qsFilter==='all'||r.k===qsFilter);
  const topN=qsTop>0?Math.min(qsTop,qsData.cap||qsTop):shown.length,disp=shown.slice(0,topN);
  $('qsInfo').textContent='Show '+topN+': '+disp.length+' of '+shown.length+' rows'+(qsData.e.length?' ('+qsData.e.length+' tracked)':'');
- tb.replaceChildren(...disp.map(r=>{const tr=el('tr'),[cls,lab]=QS_CATS[r.k],hits=el('td',undefined,'n');
-  hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
-  tr.append(el('td',r.e.d,'mono'),el('td',r.e.ip,'mono'),hits);return tr}));
+ tb.replaceChildren(...disp.map(r=>{const tr=el('tr'),[cls,lab]=QS_CATS[r.k],qt=el('td',qtypeName(r.e.q),'mono'),hits=el('td',undefined,'n');
+  qt.title='qtype '+r.e.q;hits.append(el('b',fmt(r.n),cls),document.createTextNode(' '),el('span',lab,'hint'));
+  tr.append(el('td',r.e.d,'mono'),qt,el('td',r.e.ip,'mono'),hits);return tr}));
  $('qsEmpty').textContent=shown.length?'':'No statistics yet'}
 async function loadQStats(){try{const r=await fetch('/querystats',{cache:'no-store'});if(r.ok){qsData=await r.json();renderQStats()}}catch(e){}}
 $('qsTop').onchange=e=>{qsTop=+e.target.value;renderQStats()};

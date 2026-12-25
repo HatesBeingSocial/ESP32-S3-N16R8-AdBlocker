@@ -1358,6 +1358,7 @@ struct BlockStatEnt {
   uint32_t a, b, f, w;            // allowed / blocked / failed / rewritten counts
   uint32_t ip;                    // client IP (same uint32 form as client table)
   uint32_t lastMs;                // millis() of last hit
+  uint16_t qtype;                 // DNS query type (A=1, AAAA=28, ...)
   char dom[DNS_LOG_DOM];
 };
 static BlockStatEnt* queryStatBuf = nullptr;
@@ -1377,10 +1378,10 @@ static uint32_t statHash(const char* s, size_t n) {
 // Full domain string + client IP are stored and compared - hash collisions
 // can never merge two different (domain, client) pairs; a collision only
 // costs an extra probe slot. result is DL_ALLOWED / DL_BLOCKED / DL_FAILED.
-static void statOutcome(const char* dom, size_t dlen, uint32_t ip, uint8_t result) {
+static void statOutcome(const char* dom, size_t dlen, uint32_t ip, uint16_t qtype, uint8_t result) {
   if (!queryStatBuf || !dom || !dlen) return;
   size_t n = dlen < (DNS_LOG_DOM - 1) ? dlen : (DNS_LOG_DOM - 1);
-  uint32_t h = statHash(dom, n) ^ (ip * 2654435761u);
+  uint32_t h = statHash(dom, n) ^ (ip * 2654435761u) ^ ((uint32_t)qtype * 2246822519u);
   int firstEmpty = -1, victim = -1;
   uint32_t victimTotal = 0xFFFFFFFFu;
   int slot = -1;
@@ -1388,7 +1389,7 @@ static void statOutcome(const char* dom, size_t dlen, uint32_t ip, uint8_t resul
     int idx = (int)((h + p) % QUERYSTAT_CAP);
     BlockStatEnt& e = queryStatBuf[idx];
     if (!e.dom[0]) { if (firstEmpty < 0) firstEmpty = idx; continue; }
-    if (e.ip == ip && strlen(e.dom) == n && strncasecmp(e.dom, dom, n) == 0) {
+    if (e.ip == ip && e.qtype == qtype && strlen(e.dom) == n && strncasecmp(e.dom, dom, n) == 0) {
       slot = idx; break;
     }
     uint32_t t = e.a + e.b + e.f + e.w;
@@ -1402,6 +1403,7 @@ static void statOutcome(const char* dom, size_t dlen, uint32_t ip, uint8_t resul
     memcpy(e.dom, dom, n);
     e.dom[n] = 0;
     e.ip = ip;
+    e.qtype = qtype;
   }
   BlockStatEnt& e = queryStatBuf[slot];
   if (result == DL_BLOCKED) e.b++;
@@ -1469,7 +1471,7 @@ static void dnsLogAdd(uint32_t ip, const char* dom, size_t dlen, uint16_t qtype,
 #define QD_FILE "/qd.dat"
 #define QD_TMP  "/qd.tmp"
 #define QD_FLUSH_MS 60000
-#define QD_MAGIC 0x51443300u   // 'QD3\0' - bumped when DnsLogEnt/BlockStatEnt layout changed
+#define QD_MAGIC 0x51443400u   // 'QD4\0' - bumped when DnsLogEnt/BlockStatEnt layout changed
 
 static void qdFlush() {
   if (!qdDirty) return;
@@ -1547,7 +1549,7 @@ static void expirePending() {
     if (pending[i].active && (now - pending[i].sentMs) > UPSTREAM_TIMEOUT_MS) {
       // Upstream never answered - log as FAILED (reason 5 = no reply).
       if (pending[i].statOK)
-        statOutcome(pending[i].dom, pending[i].domLen, pending[i].clientIP, DL_FAILED);
+        statOutcome(pending[i].dom, pending[i].domLen, pending[i].clientIP, pending[i].qtype, DL_FAILED);
       dnsLogAdd(pending[i].clientIP, pending[i].dom, pending[i].domLen, pending[i].qtype, DL_FAILED, 5);
       if (pending[i].rawLen) {  // answer SERVFAIL so the client retries fast
         uint8_t rb[DNS_QSTORE];
@@ -1580,7 +1582,7 @@ static bool pollUpstream(uint8_t* buf, int bufSize) {
   dnsServer.endPacket();
   // Upstream answered and the reply was relayed - ALLOWED.
   if (pending[replyID].statOK)
-    statOutcome(pending[replyID].dom, pending[replyID].domLen, pending[replyID].clientIP, DL_ALLOWED);
+    statOutcome(pending[replyID].dom, pending[replyID].domLen, pending[replyID].clientIP, pending[replyID].qtype, DL_ALLOWED);
   dnsLogAdd(pending[replyID].clientIP, pending[replyID].dom, pending[replyID].domLen, pending[replyID].qtype, DL_ALLOWED, 0);
   pending[replyID].active = false;
   pendingCount--;
@@ -1623,7 +1625,7 @@ static bool handleDns() {
   if (rewriteLen > 0) blocked = false;
 
   if (blocked) {
-    if (statNew) statOutcome(domain, dl, (uint32_t)cip, DL_BLOCKED);
+    if (statNew) statOutcome(domain, dl, (uint32_t)cip, qtype, DL_BLOCKED);
     // reason: 3 banned client, else 1 custom / 2 blocklist
     dnsLogAdd((uint32_t)cip, dl ? domain : "", dl, qtype, DL_BLOCKED, ban ? 3 : (blkWhy ? blkWhy : 2));
     int rlen = buildBlocked(dnsBuf, qend, qtype);
@@ -1633,7 +1635,7 @@ static bool handleDns() {
     dnsServer.write(dnsBuf, rlen);
     dnsServer.endPacket();
   } else if (rewriteLen > 0) {
-    if (statNew) statOutcome(domain, dl, (uint32_t)cip, DL_REWRITTEN);
+    if (statNew) statOutcome(domain, dl, (uint32_t)cip, qtype, DL_REWRITTEN);
     dnsLogAdd((uint32_t)cip, domain, dl, qtype, DL_ALLOWED, 6);
     totalRewritten++; totalAllowed++;
     if (c) c->allowed++;
@@ -1643,7 +1645,7 @@ static bool handleDns() {
   } else {
     int slot = findFreeSlot();
     if (slot < 0) {  // pending table full - drop query
-      if (statNew) statOutcome(domain, dl, (uint32_t)cip, DL_FAILED);
+      if (statNew) statOutcome(domain, dl, (uint32_t)cip, qtype, DL_FAILED);
       dnsLogAdd((uint32_t)cip, dl ? domain : "", dl, qtype, DL_FAILED, 4);
       int rl = buildServFail(dnsBuf, qend);  // tell client to retry, don't leave it hanging
       dnsServer.beginPacket(cip, cport);
@@ -1778,7 +1780,7 @@ static bool handleTcpDns() {
     totalAllowed++; if (c) c->allowed++;
   }
   // One query per TCP connection - count its outcome once.
-  if (dl) statOutcome(domain, dl, tcpClientIP, blocked ? DL_BLOCKED :
+  if (dl) statOutcome(domain, dl, tcpClientIP, qtype, blocked ? DL_BLOCKED :
                       (rewriteLen > 0 ? DL_REWRITTEN : (rlen > 0 ? DL_ALLOWED : DL_FAILED)));
 
   if (rlen > 0) {
@@ -2527,7 +2529,8 @@ static void handleQueryStats() {
       if (!e.dom[0]) continue;
       j += (n++ ? "," : "") + String("{\"d\":\"") + jesc(e.dom) +
            "\",\"ip\":\"" + IPAddress(e.ip).toString() +
-           "\",\"a\":" + String(e.a) + ",\"b\":" + String(e.b) +
+           "\",\"q\":" + String(e.qtype) +
+           ",\"a\":" + String(e.a) + ",\"b\":" + String(e.b) +
            ",\"f\":" + String(e.f) + ",\"w\":" + String(e.w) + "}";
     }
   }

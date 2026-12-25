@@ -108,7 +108,7 @@ pio test -e native           # host unit tests for qol_util.h
   ALLOWED+reason 6). Served at `/querystats`.
 - **`QD_MAGIC` MUST be bumped whenever `DnsLogEnt`/`BlockStatEnt` layout
   changes** — `qdLoad()` reads the buffer raw; wrong size = snapshot
-  discarded. Currently `QD3`.
+  discarded. Currently `QD4`.
 - `totalAllowed/Blocked/Rewritten`, `totalDomains` etc. in `stats.json`
   (`/stats.json`, `/api/stats`).
 
@@ -765,6 +765,57 @@ once per machine).
     validated all present fields before mutating state (including
     `rb_mode`/`rb_day`/`rb_time`), and only applied/saved the groups
     included in the request. Both `s3` and `s3-usb` envs build.
+63. **Center-align Query Log, Statistics, and Clients tables (2026-12-25)** —
+    Added CSS rules in `src/dashboard_html.h` to center-align all `th`/`td`
+    cells in `#dlT`, `#qsT`, and `#clientT` (overriding `.n` right-align)
+    and centered `#clientT .mini` share bars with `margin:0 auto`. Updated
+    action flex containers in `renderDnsLog()` and `renderClients()` to
+    `justify-content:center` (removed `margin-left:auto` on Clients).
+    `dash_check.js` regenerated, balance clean, both envs build.
+64. **Statistics Type column, Query Log UTC prefix, Clients table tweaks (2026-12-25)** —
+    Added `uint16_t qtype` to `BlockStatEnt` (`src/main.cpp`), keyed and
+    updated `statOutcome()` + all 6 call sites by `qtype`, bumped
+    `QD_MAGIC` from `QD3` to `QD4`, and emitted `q` in `/querystats`.
+    In `src/dashboard_html.h`: added `Type` column after `Domain` in
+    `#qsT` using `qtypeName()`, moved `UTC` label inside `#tzOff`
+    option text, left-aligned `#clientT` Share bar by dropping
+    `margin:0 auto`, and titled the Clients action column `Action`
+    (uppercased and centered). `dash_check.js` regenerated, balance
+    clean, both envs build.
+65. **Optimize data table column widths and spacing (2026-12-25)** —
+    In `src/dashboard_html.h`, set `table-layout:fixed` with explicit
+    balanced column proportions, `min-width` for horizontal scroll safety,
+    `10px 12px` cell padding (`11px` headers), `line-height:1.4`, row
+    hover highlight (`--raised`), `overflow-wrap:anywhere` on domain
+    columns, `tabular-nums` on count columns, and `nowrap` on
+    date/client/type/result/reason/action cells across `#dlT` (Query
+    Log), `#qsT` (Statistics), and `#clientT` (Clients). Both envs build;
+    flashed `s3` to COM4.
+66. **Re-optimize Query Log table column proportions (2026-12-25)** —
+    Replaced `#dlT`'s rigid px widths (`700px` fixed leaving `Domain`
+    squeezed) with proportional percentages (`13/15/29/7/10/11/15`,
+    `min-width:820px`), `padding:9px 10px`, ellipsis truncation on
+    `Client` (`td:nth-child(2)` and inner `div`s) so long names never
+    bleed into `Domain`, and compact row action buttons (`5px 10px`,
+    `min-height:30px`, `12.5px`). Both envs build; flashed `s3` to COM4.
+67. **Fix Action column vertical/row misalignment (2026-12-25)** —
+    `renderDnsLog()` and `renderClients()` set `display:flex` directly on
+    the Action `<td>`, breaking `table-cell` height/border/vertical-align.
+    Kept `<td>` as a real table cell and placed buttons inside an inner
+    centered flex `<div>` (`flex-wrap:nowrap;align-items:center`).
+    `dash_check.js` regenerated, balance clean, both envs build; flashed
+    `s3` to COM4.
+68. **Fix password reveal (`.pweye`) alignment on mobile and login (2026-12-25)** —
+    On mobile (`<=768px`), `.row button{width:100%}` stretched `.pweye`
+    across the Wi-Fi password input in `#wfDlgForm`, and global mobile
+    `button` sizing plus `#loginForm button{min-height:44px}` inflated
+    `.pweye` on the login form. Global `button:hover` / `:active`
+    transforms also overrode `.pweye`'s `translateY(-50%)`, shifting the
+    icon vertically on interaction. Scoped `.row button:not(.pweye)` and
+    `#loginForm>button`, protected `.pweye` width/height/padding, added
+    `width:100%` on `.pwwrap` + `justify-content:center;line-height:0` on
+    `.pweye`, and preserved `translateY(-50%)` on `.pweye` hover/active.
+    Both envs build; flashed `s3` to COM4.
 
 ## 5. Conventions & rules
 
