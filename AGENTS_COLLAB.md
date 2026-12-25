@@ -680,6 +680,22 @@ once per machine).
     `#dlCombo` (only needed while `.dlfilters` was column); `#cFilter`
     keeps its reset. `dash_check.js` regenerated, esprima OK, both envs
     build.
+59. **Async blocklist update (2026-12-25)** — `fetchBlocklist()` ran
+    synchronously inside the web handler on loopTask: TLS handshake +
+    `http.GET()`/`writeToStream`/sig fetches could block >30 s without a
+    watchdog feed → TWDT reboot mid-update, and loop() stayed blocked for
+    minutes so DNS died network-wide and the browser lost the request.
+    Split it: `requestBlocklistUpdate()` (loopTask) validates, drops the
+    live list via `beginBlocklistSwap()` (~1x staging, self-heals via the
+    60 s empty-list retry), and spawns `blFetchTask` (core 0, 16 KB stack)
+    running `fetchBlocklistNet()` — network-only, writes just
+    `/blocklist.new(.sig)`, reports `blDlBytes`/`blDlTotal` progress.
+    `loop()` sees `blDlDone` → `finishBlocklistUpdate()` runs the
+    WDT-fed `commitNewBlocklist()` on loopTask. `updateStatus` shows
+    "downloading blocklist... N%" (throttled 2 s). Uploads are refused
+    with 409 while `blUpdateBusy` (staging-file conflict); `qdFlush` is
+    gated the same way (LittleFS writer exclusion). Verified: both envs
+    build. Flashed to COM4.
 
 ## 5. Conventions & rules
 

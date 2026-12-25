@@ -445,7 +445,7 @@ static bool blockingOn = true;
 static uint32_t resumeAt = 0;  // millis() to auto-resume; 0 = paused indefinitely
 static void saveDhcpCfg();
 static void saveWifiCfg(const String& ssid, const String& pass);
-static bool fetchBlocklist(String url);
+static bool requestBlocklistUpdate(const String& url);
 static void saveUpdateCfg();
 
 static size_t fsTotalCached = 0, fsUsedCached = 0;
@@ -3203,13 +3203,30 @@ static bool commitNewBlocklist() {
 }
 
 // ---- OTA blocklist update (browser upload: .bin + optional .sig) ----
+// Remote-fetch state shared between loopTask and the blfetch task. The task
+// only downloads to /blocklist.new(.sig); all blocklist/bloom mutation stays
+// on loopTask (requestBlocklistUpdate drops the live list, finishBlocklistUpdate
+// commits) so the DNS hot path never races the swap.
+static volatile bool blUpdateBusy = false;  // request accepted -> commit done
+static volatile bool blDlDone = false;      // task finished network phase
+static volatile bool blDlOk = false;
+static volatile uint32_t blDlBytes = 0, blDlTotal = 0;
+static String blDlUrl, blDlMsg;
 static bool upOk = false;
 static bool upGotBin = false;
 static bool upWriteErr = false;  // LittleFS write failed mid-upload (FS full)
+static bool upBlocked = false;   // upload refused: remote fetch staging in progress
 static File upFile;
 static bool upIsSig = false;
 static void handleUploadDone() {
   esp_task_wdt_reset();  // commit scan below is long - keep the watchdog fed
+  if (upBlocked) {
+    // Refused at UPLOAD_FILE_START because a remote fetch owns the staging
+    // files - nothing was written, just report it.
+    upBlocked = false;
+    web.send(409, "text/plain", "rejected: remote blocklist update in progress - try again when it finishes");
+    return;
+  }
   bool doCommit = upGotBin;
   upGotBin = false;  // consumed - a later request without a .bin must not commit
   if (upWriteErr) {
@@ -3248,9 +3265,15 @@ static void handleUpload() {
     case UPLOAD_FILE_START:
       upOk = false;
       upWriteErr = false;
+      upBlocked = false;
       upIsSig = u.filename.endsWith(".sig");
       if (upFile) upFile.close();
-      if (upIsSig) {
+      if (blUpdateBusy) {
+        // A remote fetch is writing /blocklist.new* from a background task -
+        // opening the same staging files here would corrupt both updates.
+        upBlocked = true;
+        LOGN("[ota] rejected: remote blocklist update in progress");
+      } else if (upIsSig) {
         upFile = LittleFS.open("/blocklist.new.sig", "w");
       } else {
         beginBlocklistSwap();  // fresh request: drop any previous staging
@@ -3276,6 +3299,7 @@ static void handleUpload() {
       LittleFS.remove("/blocklist.new");
       LittleFS.remove("/blocklist.new.sig");
       upGotBin = false;
+      upBlocked = false;
       LOGN("[ota] aborted");
       break;
   }
@@ -3412,26 +3436,36 @@ static String resolveRedirect(const String& base, String loc) {
 static String fwUserAgent() {
   return String("S3AdBlock/") + FIRMWARE_VERSION + " ESP32HTTPClient";
 }
-static bool fetchBlocklist(String url) {
+// Network-only half of the remote blocklist update. Runs on the blfetch
+// task so loop() - DNS, web, watchdog - stays responsive during the
+// multi-minute download (previously the synchronous fetch blocked loop()
+// inside the HTTP handler: unfed TLS/GET stalls tripped the 30 s task
+// watchdog -> reboot, and the browser lost the connection). It writes ONLY
+// /blocklist.new(.sig): requestBlocklistUpdate() drops the live list and
+// finishBlocklistUpdate() validates+commits on loopTask, so all
+// blocklist/bloom state stays single-threaded.
+static bool fetchBlocklistNet(String url, String& status,
+                              volatile uint32_t& progBytes,
+                              volatile uint32_t& progTotal) {
   url.trim();
   if (!url.length()) url = DEFAULT_UPDATE_URL;
   normalizeUpdateUrl(url);
   if (isLoopbackUpdateUrl(url)) {
-    updateStatus = "rejected: update URL points at this device (" + url + ") - use the GitHub Pages or releases URL [" + netDiag() + "]";
-    LOG("[remote] %s\n", updateStatus.c_str());
+    status = "rejected: update URL points at this device (" + url + ") - use the GitHub Pages or releases URL [" + netDiag() + "]";
+    LOG("[remote] %s\n", status.c_str());
     return false;
   }
   if (WiFi.status() != WL_CONNECTED) {
-    updateStatus = "wifi not connected [" + netDiag() + "]";
-    LOG("[remote] %s\n", updateStatus.c_str());
+    status = "wifi not connected [" + netDiag() + "]";
+    LOG("[remote] %s\n", status.c_str());
     return false;
   }
   String requestedUrl = url;
   if (isRawReleaseUrl(requestedUrl)) {
-    updateStatus = "raw.githubusercontent.com can't serve release assets (HTTP 404) - use "
+    status = "raw.githubusercontent.com can't serve release assets (HTTP 404) - use "
                    "the GitHub Pages blocklist URL or a release-asset download URL "
                    "[" + netDiag() + "]";
-    LOG("[remote] %s\n", updateStatus.c_str());
+    LOG("[remote] %s\n", status.c_str());
     return false;
   }
   String currentUrl = requestedUrl;
@@ -3451,8 +3485,8 @@ static bool fetchBlocklist(String url) {
       if (colon > 0) host = host.substring(0, colon);
       IPAddress resolved;
       if (host.length() && WiFi.hostByName(host.c_str(), resolved) != 1) {
-        updateStatus = "DNS failed for " + host + " [" + netDiag() + "]";
-        LOG("[remote] %s\n", updateStatus.c_str());
+        status = "DNS failed for " + host + " [" + netDiag() + "]";
+        LOG("[remote] %s\n", status.c_str());
         return false;
       }
       LOG("[remote] %s -> %s\n", host.c_str(), resolved.toString().c_str());
@@ -3492,7 +3526,7 @@ static bool fetchBlocklist(String url) {
       if (!(https ? http.begin(cs, currentUrl) : http.begin(cl, currentUrl))) {
         http.end();
         if (attempt == 0) continue;  // retry once before giving up
-        updateStatus = "begin failed [" + netDiag() + "]"; return false;
+        status = "begin failed [" + netDiag() + "]"; return false;
       }
       code = http.GET();
       if (code >= 0) break;
@@ -3507,8 +3541,8 @@ static bool fetchBlocklist(String url) {
       String detail = "HTTP " + httpErrStr(code);
       if (tlsCode && tlsErr[0]) detail += " tls:" + String(tlsErr);
       detail += " [" + netDiag() + "]";
-      updateStatus = detail;
-      LOG("[remote] %s\n", updateStatus.c_str());
+      status = detail;
+      LOG("[remote] %s\n", status.c_str());
       return false;
     }
     if (code == HTTP_CODE_MOVED_PERMANENTLY || code == HTTP_CODE_FOUND ||
@@ -3516,8 +3550,8 @@ static bool fetchBlocklist(String url) {
       String loc = http.header("Location");
       http.end();
       if (!loc.length()) {
-        updateStatus = "redirect with no Location";
-        LOG("[remote] %s\n", updateStatus.c_str());
+        status = "redirect with no Location";
+        LOG("[remote] %s\n", status.c_str());
         return false;
       }
       currentUrl = resolveRedirect(currentUrl, loc);
@@ -3530,35 +3564,37 @@ static bool fetchBlocklist(String url) {
       String hint;
       if (code == 404 && currentUrl.indexOf("raw.githubusercontent.com") >= 0)
         hint = " (raw.githubusercontent.com only serves git files, not release assets)";
-      updateStatus = "HTTP " + httpErrStr(code) + hint + " [" + netDiag() + "]";
-      LOG("[remote] %s\n", updateStatus.c_str());
+      status = "HTTP " + httpErrStr(code) + hint + " [" + netDiag() + "]";
+      LOG("[remote] %s\n", status.c_str());
       return false;
     }
 
-    beginBlocklistSwap();
+    // Staging files were already cleared by requestBlocklistUpdate() ->
+    // beginBlocklistSwap() on loopTask before this task was spawned.
     File f = LittleFS.open("/blocklist.new", "w");
-    if (!f) { http.end(); updateStatus = "fs open failed"; return false; }
+    if (!f) { http.end(); status = "fs open failed"; return false; }
     // Stream the body ourselves when the length is known (identity encoding -
     // what GitHub Pages / release assets serve): http.writeToStream() would
-    // hold loop() for the whole multi-MB download with no watchdog feed and
-    // get the device rebooted mid-fetch. Chunked/unknown-length bodies fall
-    // back to writeToStream (rare for static file hosts).
+    // hold the task for the whole multi-MB download. Chunked/unknown-length
+    // bodies fall back to writeToStream (rare for static file hosts).
     int written;
     if (http.getSize() > 0) {
       written = 0;
       WiFiClient& rs = http.getStream();
       int remaining = http.getSize();
+      progTotal = (uint32_t)remaining;
+      progBytes = 0;
       static uint8_t wb[2048];
       while (remaining > 0 && http.connected() && rs.connected()) {
         size_t avail = rs.available();
-        if (!avail) { esp_task_wdt_reset(); delay(1); continue; }
+        if (!avail) { delay(1); continue; }
         int want = avail > sizeof(wb) ? (int)sizeof(wb) : (int)avail;
         if (want > remaining) want = remaining;
         int n = rs.read(wb, want);
         if (n <= 0) break;
         if (f.write(wb, n) != (size_t)n) { written = -1; break; }
         written += n; remaining -= n;
-        esp_task_wdt_reset();
+        progBytes = (uint32_t)written;
       }
       if (remaining > 0) written = -1;
     } else {
@@ -3574,8 +3610,8 @@ static bool fetchBlocklist(String url) {
     String binUrl = currentUrl;
     http.end();
     if (written < 0) {
-      updateStatus = "stream write failed (" + String(written) + ")";
-      LOG("[remote] %s\n", updateStatus.c_str());
+      status = "stream write failed (" + String(written) + ")";
+      LOG("[remote] %s\n", status.c_str());
       LittleFS.remove("/blocklist.new");
       return false;
     }
@@ -3631,15 +3667,90 @@ static bool fetchBlocklist(String url) {
         if (LittleFS.exists("/blocklist.new.sig")) break;  // got one, stop
       }
     }
+    // Staging complete - hand off to loopTask: finishBlocklistUpdate() runs
+    // commitNewBlocklist() there once it sees blDlDone, keeping every
+    // blocklist/bloom mutation on the DNS task's thread.
+    status = "download complete";
+    LOG("[remote] %s (%lu bytes)\n", status.c_str(), (unsigned long)progBytes);
+    return true;
+  }
+
+  status = "too many redirects";
+  LOG("[remote] %s\n", status.c_str());
+  return false;
+}
+
+// blfetch task entry: network download only. Never touches blocklist/bloom
+// state - that all stays on loopTask (see finishBlocklistUpdate).
+static void blFetchTask(void*) {
+  String msg;
+  bool ok = fetchBlocklistNet(blDlUrl, msg, blDlBytes, blDlTotal);
+  blDlMsg = msg;
+  blDlOk = ok;
+  blDlDone = true;
+  vTaskDelete(nullptr);
+}
+
+// loopTask side of the async update: validates URL/wifi, drops the live list
+// (staging then needs ~1x file size, not ~2x - a failed fetch leaves no list
+// but the empty-list auto-update retries every 60 s and self-heals), then
+// spawns the download task. Returns immediately; the HTTP handler responds
+// "downloading..." instead of blocking for minutes.
+static bool requestBlocklistUpdate(const String& url) {
+  if (blUpdateBusy) { updateStatus = "update already in progress"; return false; }
+  String u = url.length() ? url : updateUrl;
+  normalizeUpdateUrl(u);
+  if (isLoopbackUpdateUrl(u)) {
+    updateStatus = "rejected: update URL points at this device (" + u + ") - use the GitHub Pages or releases URL [" + netDiag() + "]";
+    LOG("[remote] %s\n", updateStatus.c_str());
+    return false;
+  }
+  if (WiFi.status() != WL_CONNECTED) {
+    updateStatus = "wifi not connected [" + netDiag() + "]";
+    LOG("[remote] %s\n", updateStatus.c_str());
+    return false;
+  }
+  if (isRawReleaseUrl(u)) {
+    updateStatus = "raw.githubusercontent.com can't serve release assets (HTTP 404) - use "
+                   "the GitHub Pages blocklist URL or a release-asset download URL "
+                   "[" + netDiag() + "]";
+    LOG("[remote] %s\n", updateStatus.c_str());
+    return false;
+  }
+  beginBlocklistSwap();  // live list gone -> numHashes=0, bloom freed, ~1x staging
+  blDlUrl = u;
+  blDlMsg = ""; blDlOk = false; blDlDone = false;
+  blDlBytes = 0; blDlTotal = 0;
+  blUpdateBusy = true;
+  updateStatus = "downloading blocklist...";
+  // 16 KB stack: TLS + HTTPClient + String churn need more than the Arduino
+  // default task stack. Pinned to core 0 (WiFi side); loopTask stays on 1.
+  if (xTaskCreatePinnedToCore(blFetchTask, "blfetch", 16384, nullptr, 1, nullptr, 0) != pdPASS) {
+    blUpdateBusy = false;
+    updateStatus = "update task create failed";
+    LOGN("[remote] task create failed");
+    return false;
+  }
+  LOG("[remote] update started: %s\n", u.c_str());
+  return true;
+}
+
+// loopTask side of the handoff: runs the (WDT-fed) commit or cleans up the
+// staging files. Called from loop() when blDlDone is set.
+static void finishBlocklistUpdate() {
+  blDlDone = false;
+  if (blDlOk) {
+    updateStatus = "verifying blocklist...";
     bool ok = commitNewBlocklist();
     updateStatus = ok ? swapStatus : ("rejected: " + swapStatus);
     LOG("[remote] %s\n", updateStatus.c_str());
-    return ok;
+  } else {
+    LittleFS.remove("/blocklist.new");
+    LittleFS.remove("/blocklist.new.sig");
+    updateStatus = "failed: " + blDlMsg;
+    LOG("[remote] %s\n", updateStatus.c_str());
   }
-
-  updateStatus = "too many redirects";
-  LOG("[remote] %s\n", updateStatus.c_str());
-  return false;
+  blUpdateBusy = false;
 }
 
 
@@ -5176,7 +5287,7 @@ void setup() {
   web.on("/api/blocklist/update", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
-    fetchBlocklist(updateUrl);
+    requestBlocklistUpdate(updateUrl);
     web.send(200, "text/plain", updateStatus);
   });
   web.on("/api/blocklist/upload", HTTP_POST, handleUploadDone, handleUpload);
@@ -5279,7 +5390,9 @@ void loop() {
   web.handleClient();
   rewriteMaintain();
   // Persist query log + domain stats to flash at most once a minute.
-  if (qdDirty && (uint32_t)(millis() - qdFlushMs) > QD_FLUSH_MS) qdFlush();
+  // Skipped while a blocklist fetch is staging: qdFlush writes LittleFS and
+  // the blfetch task is writing /blocklist.new at the same time.
+  if (qdDirty && !blUpdateBusy && (uint32_t)(millis() - qdFlushMs) > QD_FLUSH_MS) qdFlush();
   bool busy = false;
   if (!blockingOn && resumeAt && (int32_t)(millis() - resumeAt) >= 0) {
     blockingOn = true; resumeAt = 0;
@@ -5339,11 +5452,26 @@ void loop() {
   // Track DNS activity for idle-gated remote fetch (set in handleDns/pollUpstream)
   if (pendingCount > 0) lastDnsActivityMs = millis();
 
+  // Remote blocklist update handoff: the blfetch task only downloads; the
+  // commit (validate + verify + bloom rebuild) runs here on loopTask. While
+  // a fetch is in flight, surface throttled progress in updateStatus.
+  if (blDlDone) {
+    finishBlocklistUpdate();
+  } else if (blUpdateBusy) {
+    static uint32_t blStatMs = 0;
+    if (blDlTotal && (uint32_t)(millis() - blStatMs) > 2000) {
+      blStatMs = millis();
+      updateStatus = "downloading blocklist... " +
+                     String((uint32_t)((uint64_t)blDlBytes * 100 / blDlTotal)) + "%";
+    }
+  }
+
   // Idle-gated remote blocklist auto-update (only when DNS has been quiet).
-  // NOTE: the fetch itself still blocks DNS for several seconds while the
-  // HTTPS download runs - gating only defers the start. Schedule off-peak.
-  // An empty blocklist retries every 60 s so a fresh device self-heals.
-  if (updateUrl.length()) {
+  // The download runs on the blfetch task, so DNS stays up during the fetch;
+  // only the brief commit stalls lookups (and the list is already dropped,
+  // so lookups fail open anyway). An empty blocklist retries every 60 s so
+  // a fresh device - or a failed fetch - self-heals.
+  if (updateUrl.length() && !blUpdateBusy) {
     uint32_t now = millis();
     uint32_t intervalMs = (numHashes == 0) ? 60000UL : updateIntervalH * 3600000UL;
     if (lastCheckMs == 0) {
@@ -5352,7 +5480,7 @@ void loop() {
     } else if ((now - lastCheckMs) >= intervalMs &&
                (now - lastDnsActivityMs) >= REMOTE_FETCH_IDLE_MS) {
       lastCheckMs = now;
-      fetchBlocklist(updateUrl);
+      requestBlocklistUpdate(updateUrl);
     }
   }
 
