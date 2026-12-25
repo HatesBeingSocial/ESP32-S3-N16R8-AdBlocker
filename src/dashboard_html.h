@@ -217,7 +217,8 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 .pweye:not(:disabled):hover{color:var(--ink);background:none;border-color:transparent;box-shadow:none;filter:none;transform:translateY(-50%)}
 .pweye:not(:disabled):active{transform:translateY(-50%) scale(.92);box-shadow:none;filter:none}
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
-@media (max-width:700px){.bar{flex-wrap:wrap}.header-right{width:100%;margin-left:0;display:grid;grid-template-columns:repeat(4,max-content);justify-content:end;gap:4px}.right-pills{display:flex;flex-direction:row;grid-column:1/-1;justify-self:end;gap:4px}html{scroll-padding-top:124px}}
+@media (max-width:700px){.bar{flex-wrap:wrap}.header-right{width:100%;margin-left:0;display:grid;grid-template-columns:repeat(5,max-content);justify-content:end;gap:4px}.right-pills{display:flex;flex-direction:column;grid-column:1;grid-row:1;gap:4px}button.header-action{padding:5px;font-size:12px}html{scroll-padding-top:124px}}
+@media (max-width:390px){.header-right{grid-template-columns:repeat(3,max-content)}#theme{grid-column:2;grid-row:1}#dnsflush{grid-column:1;grid-row:2}#reboot{grid-column:2;grid-row:2}#logout{grid-column:3;grid-row:2}}
 @media (max-width:768px){
 html{scroll-padding-top:124px}
 main{padding:10px 12px 50px}
