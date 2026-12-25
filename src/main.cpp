@@ -3775,12 +3775,12 @@ static void finishBlocklistUpdate() {
     updateStatus = "verifying blocklist...";
     bool ok = commitNewBlocklist();
     updateStatus = ok ? swapStatus : ("rejected: " + swapStatus);
-    LOG("[remote] %s\n", updateStatus.c_str());
+    LOG("[%s] %s\n", blDlUpload ? "upload" : "remote", updateStatus.c_str());
   } else {
     LittleFS.remove("/blocklist.new");
     LittleFS.remove("/blocklist.new.sig");
     updateStatus = "failed: " + blDlMsg;
-    LOG("[remote] %s\n", updateStatus.c_str());
+    LOG("[%s] %s\n", blDlUpload ? "upload" : "remote", updateStatus.c_str());
   }
   blUpdateBusy = false;
 }

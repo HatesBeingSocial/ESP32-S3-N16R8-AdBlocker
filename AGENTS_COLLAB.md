@@ -732,8 +732,12 @@ once per machine).
     preflight also needs `Access-Control-Allow-Headers:
     X-CSRF-Token, Content-Type` + `Access-Control-Allow-Methods:
     POST, OPTIONS` on every response or fetch fails ("failed to
-    fetch"). Also logs each request line. Verified: `s3`/`s3-usb`
-    build, `dash_check.js` regenerated + esprima OK.
+    fetch"). Also logs each request line; `finishBlocklistUpdate`
+    log prefix is `[upload]` vs `[remote]` via `blDlUpload`.
+    **Verified live**: OPTIONS+POST /bin → staged → commit
+    `ok: 1725194 domains, UNVERIFIED` (no .sig sent), no reboot,
+    DNS stayed up. `s3`/`s3-usb` build, `dash_check.js` regenerated
+    + esprima OK; flashed to COM4.
 
 ## 5. Conventions & rules
 
