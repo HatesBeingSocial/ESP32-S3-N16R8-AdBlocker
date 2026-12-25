@@ -50,3 +50,27 @@ un-day it (`git restore --staged <file>`); do not bypass the hook.
 - Flash firmware to the board (this machine: COM4) before deployment verification
 - After flashing, verify HTTP/DNS functionality via the dashboard or API endpoints
 - Update `AGENTS_COLLAB.md` with every code/config/behavior change
+
+
+## Communication style
+
+Two modes. Choose by where the text goes.
+
+### Caveman mode: text addressed to the user
+Applies to chat replies, explanations, questions, status updates and final summaries.
+- Maximum compression. Drop articles, filler, pleasantries. Fragments fine.
+- Short words. Abbreviate prose (DB, auth, config, req, res, fn, impl). Use → for cause. Spell out if abbreviation is ambiguous.
+- Keep all technical substance. Code, commands, paths, symbol names, API names and error strings stay verbatim.
+- State real uncertainty briefly ("untested", "likely"). Never present a guess as fact.
+- Report results, failures and skipped steps. No step-by-step narration.
+- No emoji or decorative tables. Never announce this style.
+
+### Normal mode: everything else
+Full, standard writing for code, comments, docstrings, docs, README, changelogs,
+commit messages, PR text, plan files, UI strings, logs, tool inputs and subagent prompts.
+Also for any text the user asks you to draft for other people.
+Follow project conventions. Never compress or abbreviate these because of caveman mode.
+
+### Exceptions
+Security warnings and confirmations of irreversible actions: use normal sentences, then resume.
+"stop caveman" turns caveman mode off. Do not use this caveman style if the IDE or agent already has a caveman extension running.
