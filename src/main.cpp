@@ -5347,49 +5347,59 @@ void setup() {
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
     if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
-    String mode = web.arg("dns_mode");
-    UpstreamMode requestedMode;
+    bool hasDns = web.hasArg("dns_mode");
+    UpstreamMode requestedMode = upstreamMode;
     IPAddress requestedIp = upstreamSaved;
     int presetIdx = -1;
-    if (mode == "router") requestedMode = UP_ROUTER;
-    else if (mode == "custom") {
-      if (!requestedIp.fromString(web.arg("dns_ip")) || !usableResolver(requestedIp) || requestedIp == WiFi.localIP()) {
-        web.send(400, "text/plain", "custom resolver must be a usable, non-local IPv4 address");
+    if (hasDns) {
+      String mode = web.arg("dns_mode");
+      if (mode == "router") requestedMode = UP_ROUTER;
+      else if (mode == "custom") {
+        if (!requestedIp.fromString(web.arg("dns_ip")) || !usableResolver(requestedIp) || requestedIp == WiFi.localIP()) {
+          web.send(400, "text/plain", "custom resolver must be a usable, non-local IPv4 address");
+          return;
+        }
+        requestedMode = UP_CUSTOM;
+      } else if (mode == "builtin") requestedMode = UP_BUILTIN;
+      else {
+        presetIdx = dnsPresetFind(mode);
+        if (presetIdx < 0) {
+          web.send(400, "text/plain", "invalid DNS mode");
+          return;
+        }
+        requestedMode = UP_PRESET;
+      }
+    }
+    bool hasTx = web.hasArg("txpower");
+    String power = hasTx ? web.arg("txpower") : "";
+    if (hasTx) {
+      bool validPower = false;
+      for (int i = 0; i < NUM_TX_POWER_OPTS; i++)
+        if (power == TX_POWER_TABLE[i].label) validPower = true;
+      if (!validPower) {
+        web.send(400, "text/plain", "invalid transmit power");
         return;
       }
-      requestedMode = UP_CUSTOM;
-    } else if (mode == "builtin") requestedMode = UP_BUILTIN;
-    else {
-      presetIdx = dnsPresetFind(mode);
-      if (presetIdx < 0) {
-        web.send(400, "text/plain", "invalid DNS mode");
-        return;
-      }
-      requestedMode = UP_PRESET;
     }
-    String power = web.arg("txpower"), ps = web.arg("wifips");
-    bool validPower = false;
-    for (int i = 0; i < NUM_TX_POWER_OPTS; i++)
-      if (power == TX_POWER_TABLE[i].label) validPower = true;
-    if (!validPower) {
-      web.send(400, "text/plain", "invalid transmit power");
-      return;
-    }
-    if (ps != "min" && ps != "none") {
+    bool hasPs = web.hasArg("wifips");
+    String ps = hasPs ? web.arg("wifips") : "";
+    if (hasPs && ps != "min" && ps != "none") {
       web.send(400, "text/plain", "invalid Wi-Fi power-save mode");
       return;
     }
     // Scheduled reboot: rb_mode off|daily|weekly, rb_day 0-6 (weekly),
     // rb_time "HH:MM". Absent fields keep their current values.
-    if (web.hasArg("rb_mode")) {
+    bool hasRb = web.hasArg("rb_mode");
+    int newRbMode = rbMode, newRbDay = rbDay, newRbMin = rbMin;
+    if (hasRb) {
       String rm = web.arg("rb_mode");
       int nm = rm == "daily" ? 1 : rm == "weekly" ? 2 : rm == "off" ? 0 : -1;
       if (nm < 0) { web.send(400, "text/plain", "invalid reboot mode"); return; }
-      rbMode = nm;
+      newRbMode = nm;
       if (web.hasArg("rb_day")) {
         int d = web.arg("rb_day").toInt();
         if (d < 0 || d > 6) { web.send(400, "text/plain", "reboot day must be 0-6"); return; }
-        rbDay = d;
+        newRbDay = d;
       }
       if (web.hasArg("rb_time")) {
         String t = web.arg("rb_time"); t.trim();
@@ -5398,19 +5408,19 @@ void setup() {
           web.send(400, "text/plain", "reboot time must be HH:MM");
           return;
         }
-        rbMin = h * 60 + mi;
+        newRbMin = h * 60 + mi;
       }
     }
-    upstreamMode = requestedMode;
-    if (requestedMode == UP_CUSTOM) upstreamSaved = requestedIp;
-    if (requestedMode == UP_PRESET) upstreamPreset = (uint8_t)presetIdx;
-    applyTxPower(power);
-    applyWifiPs(ps);
-    upstreamSave();
-    upstreamApply();
-    saveTxPowerCfg();
-    saveWifiPsCfg();
-    saveRbCfg();
+    if (hasDns) {
+      upstreamMode = requestedMode;
+      if (requestedMode == UP_CUSTOM) upstreamSaved = requestedIp;
+      if (requestedMode == UP_PRESET) upstreamPreset = (uint8_t)presetIdx;
+      upstreamSave();
+      upstreamApply();
+    }
+    if (hasTx) { applyTxPower(power); saveTxPowerCfg(); }
+    if (hasPs) { applyWifiPs(ps); saveWifiPsCfg(); }
+    if (hasRb) { rbMode = newRbMode; rbDay = newRbDay; rbMin = newRbMin; saveRbCfg(); }
     web.send(200, "text/plain", "settings saved");
   });
   web.on("/api/rules/add", HTTP_POST, []() {

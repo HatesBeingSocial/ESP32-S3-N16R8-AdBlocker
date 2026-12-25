@@ -738,6 +738,33 @@ once per machine).
     `ok: 1725194 domains, UNVERIFIED` (no .sig sent), no reboot,
     DNS stayed up. `s3`/`s3-usb` build, `dash_check.js` regenerated
     + esprima OK; flashed to COM4.
+61. **Unified button design, motion, and semantic hover fills (2026-12-25)** —
+    Matched all UI buttons to the `Add rewrite` (`button.primary`)
+    typography/design language (`font-weight:600`, `letter-spacing:.01em`,
+    `border-radius:8px`, `padding:8px 13px`, `min-height:36px`; removed
+    `font-weight:500` override on `.header-action` and dropped `.ghost`
+    from `#dhcpBtn`, `#dhcpPoolBtn`, `#sigReq`, `#rnCancel`, `#wfDlgCancel`,
+    and rewrite `Remove` so they share the same boxed style). Added smooth
+    transitions, hover lift/brightness/shadow, and active press feedback
+    (`scale(.97)`) on all enabled buttons (disabled resets them;
+    `prefers-reduced-motion:reduce` disables motion). Added semantic hover
+    fill colors (`--good`/`--accent`/`--warn`/`--bad`) via `.hv-good`,
+    `.hv-accent`, `.hv-warn`, `.hv-bad`, existing semantic classes
+    (`danger`, `warn`, `blkbtn`, `allowbtn`, `[data-qs]`, `[data-pause]`,
+    `.chip button`), and neutral button IDs (`#blSave`/`#dhcpPoolBtn`/
+    `#dhcpBtn`/`#pSave` green; `#blNow`/`#blUpload`/`#upCheck`/`#fwUpload`/
+    `#imp`/`#flush`/`#sipOff`/`#sigReq` blue; `#devReboot` amber).
+    `dash_check.js` regenerated, balance clean, both envs build.
+62. **Fix partial `POST /api/config` validation (2026-12-25)** —
+    Splitting the dashboard settings into separate `#cfg` (DNS resolver),
+    `#txCfg` (signal strength), and `#rbCfg` (scheduled reboot) forms
+    broke saves because `POST /api/config` in `src/main.cpp` always
+    validated `dns_mode`, `txpower`, and `wifips` even when absent
+    ("invalid transmit power" on DNS save; "invalid DNS mode" on signal
+    and reboot saves). Guarded each group with `web.hasArg(...)`,
+    validated all present fields before mutating state (including
+    `rb_mode`/`rb_day`/`rb_time`), and only applied/saved the groups
+    included in the request. Both `s3` and `s3-usb` envs build.
 
 ## 5. Conventions & rules
 

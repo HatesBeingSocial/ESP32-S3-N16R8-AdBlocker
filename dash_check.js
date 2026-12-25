@@ -244,14 +244,14 @@ function render(s){const d=s.dns,bl=s.blocklist;
 const ipNum=ip=>ip.split('.').reduce((n,o)=>n*256+(+o||0),0);
 function renderClients(){if(!last)return;const f=$('cFilter').value.trim().toLowerCase(),list=last.clients.slice().sort((a,b)=>ipNum(a.ip)-ipNum(b.ip));
  const max=Math.max(1,...list.map(c=>c.blocked+c.allowed)),shown=list.filter(c=>!f||c.ip.includes(f)||c.mac.includes(f)||c.name.toLowerCase().includes(f));
- const tb=$('clientT').tBodies[0];tb.replaceChildren(...shown.map(c=>{const tr=el('tr'),b=el('button',c.banned?'Unban':'Ban',c.banned?'':'danger');b.onclick=()=>{if(c.banned||confirm('Ban '+c.ip+'? It gets no DNS answers until you unban it.'))api('/api/clients/ban',{ip:c.ip})};
+ const tb=$('clientT').tBodies[0];tb.replaceChildren(...shown.map(c=>{const tr=el('tr'),b=el('button',c.banned?'Unban':'Ban',c.banned?'hv-good':'danger');b.onclick=()=>{if(c.banned||confirm('Ban '+c.ip+'? It gets no DNS answers until you unban it.'))api('/api/clients/ban',{ip:c.ip})};
   const ip=el('td',undefined,'mono');
   if(c.name){ip.append(el('div',c.name,'hint'));ip.append(el('div',c.ip))}
   else{ip.append(c.ip)}
   if(c.banned){ip.append(' ',el('span','banned','tag'))}
   const sh=el('td'),bar=el('div',undefined,'mini'),tot=c.blocked+c.allowed;bar.style.width=Math.max(6,100*tot/max)+'%';bar.title=pct(c.blocked,tot)+'% blocked';
   for(const [n,v] of [[c.allowed,'--s-allowed'],[c.blocked,'--s-blocked']])if(n){const i=el('i');i.style.flexGrow=n;i.style.background='var('+v+')';bar.append(i)}sh.append(bar);
-  const ac=el('td');ac.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto';const rn=el('button','Rename');
+  const ac=el('td');ac.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto';const rn=el('button','Rename','hv-accent');
   rn.setAttribute('aria-label','Rename client '+c.ip);
   rn.onclick=()=>openRename(c);
   ac.append(rn,b);tr.append(ip,el('td',c.mac.toUpperCase(),'mono ink2'),el('td',fmt(c.allowed),'n'),el('td',fmt(c.blocked),'n'),sh,ac);return tr}));
@@ -269,7 +269,7 @@ $('rnForm').onsubmit=async e=>{e.preventDefault();const c=rnClient,n=$('rnName')
 function left(sec){const m=Math.ceil(sec/60),h=Math.floor(m/60);return sec<60?'under 1 min':h?h+' h'+(m%60?' '+(m%60)+' min':''):m+' min'}
 const KIND={ipv4:'IPv4',ipv6:'IPv6',alias:'CNAME'};
 function renderRewrites(s){const rw=s.rewrites||{items:[],max:64},tb=$('rwT').tBodies[0];
- tb.replaceChildren(...rw.items.map(r=>{const tr=el('tr'),dm=el('td',undefined,'mono'),an=el('td',undefined,'mono'),ac=el('td'),b=el('button','Remove','ghost');
+ tb.replaceChildren(...rw.items.map(r=>{const tr=el('tr'),dm=el('td',undefined,'mono'),an=el('td',undefined,'mono'),ac=el('td'),b=el('button','Remove','hv-bad');
   dm.append(r.d);if(r.d.startsWith('*.'))dm.append(' ',el('span','subdomains','tag'));
   an.append(r.t,' ',el('span',KIND[r.k]||r.k,'tag'));
   const ends=r.wait?'waiting for the clock':r.forever?'indefinite':'in '+left(r.s);
@@ -449,9 +449,9 @@ async function loadDhcp(){if(!last||!last.dhcp)return;
    if(l.name&&l.host&&l.name!==l.host)dv.append(el('div',l.host,'hint'));
    tr.append(dv,el('td',l.ip,'mono'),el('td',l.mac,'mono'),el('td',l.static?'static':fmtLeft(l.left)));
    const ac=el('td');
-   if(!l.static){const rn=el('button','Renew');rn.onclick=()=>api('/dhcp/lease',{mac:l.mac,op:'renew'}).then(ok=>{if(ok)loadDhcp()});ac.append(rn)}
+   if(!l.static){const rn=el('button','Renew','hv-good');rn.onclick=()=>api('/dhcp/lease',{mac:l.mac,op:'renew'}).then(ok=>{if(ok)loadDhcp()});ac.append(rn)}
    if(l.res){const ur=el('button','Unreserve','danger');ur.onclick=()=>{if(confirm('Remove the reservation for '+l.mac+'?'))api('/dhcp/unreserve',{mac:l.mac}).then(ok=>{if(ok)loadDhcp()})};ac.append(ur)}
-   else{const rl=el('button','Release','danger'),rv=el('button','Reserve');
+   else{const rl=el('button','Release','danger'),rv=el('button','Reserve','hv-accent');
     rl.onclick=()=>{if(confirm('Release '+l.ip+'? The client keeps its address until it renews, then may get a different one.'))api('/dhcp/lease',{mac:l.mac,op:'release'}).then(ok=>{if(ok)loadDhcp()})};
     rv.onclick=()=>{if(confirm('Reserve '+l.ip+' for '+l.mac+'? It will always get this address.'))api('/dhcp/reserve',{mac:l.mac,ip:l.ip}).then(ok=>{if(ok)loadDhcp()})};
     ac.append(rl,rv)}
