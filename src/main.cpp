@@ -1103,7 +1103,13 @@ static void rewriteLoad() {
   }
   f.close();
 }
+// Set while a remote blocklist fetch owns /blocklist.new* on the blfetch
+// task (declared here because rewriteMaintain/checkToken/stats all gate on
+// it). littlefs is NOT thread-safe: while this is set, loopTask must do zero
+// LittleFS work or the concurrent writers corrupt the filesystem.
+static volatile bool blUpdateBusy = false;
 static void rewriteMaintain() {
+  if (blUpdateBusy) return;  // rewriteSave() writes LittleFS - task owns it now
   uint32_t now = millis();
   if ((uint32_t)(now - rewriteMaintenanceMs) < 1000) return;
   rewriteMaintenanceMs = now;
@@ -2345,7 +2351,9 @@ static void handleStats() {
   // Filesystem usage: the blocklist swap stages "/blocklist.new" alongside
   // the live file, so peak use is ~2x the list size. Expose it so a full
   // FS fails with an honest message instead of a guru meditation.
-  updateFsUsageCache();
+  // Skipped while a fetch owns LittleFS - totalBytes/usedBytes walk the
+  // littlefs metadata and would race the blfetch task's writes.
+  if (!blUpdateBusy) updateFsUsageCache();
   size_t fsTotal = fsTotalCached;
   size_t fsUsed = fsUsedCached;
 
@@ -2475,6 +2483,7 @@ static void handleDnsLog() {
 static void handleDnsLogClear() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   dnsLogHead = 0; dnsLogCount = 0;
   qdDirty = true;   // persist the cleared log on the next flush
@@ -2483,6 +2492,7 @@ static void handleDnsLogClear() {
 static void handleDnsLogPause() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   dnsLogCollect = !dnsLogCollect;
   web.send(200, "text/plain", dnsLogCollect ? "collecting" : "paused");
@@ -2491,6 +2501,7 @@ static void handleDnsLogPause() {
 static void handleSetTz() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   if (!web.hasArg("off")) { web.send(400, "text/plain", "missing off="); return; }
   long v = web.arg("off").toInt();
@@ -2526,6 +2537,7 @@ static void handleQueryStats() {
 static void handleQueryStatsReset() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   if (queryStatBuf) memset(queryStatBuf, 0, sizeof(BlockStatEnt) * QUERYSTAT_CAP);
   qdDirty = true;   // persist the cleared stats on the next flush
@@ -2535,6 +2547,7 @@ static void handleQueryStatsReset() {
 static void handleBan() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   IPAddress ip;
   if (!ip.fromString(web.arg("ip"))) {
@@ -2555,6 +2568,7 @@ static void handleBan() {
 static void handleAddBlock() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   DomainRuleResult result = addCustom(web.arg("d"));
   if (result == RULE_OK) { web.send(200, "text/plain", "block rule added"); return; }
@@ -2566,6 +2580,7 @@ static void handleAddBlock() {
 static void handleUnblock() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   DomainRuleResult result = removeCustom(web.arg("d"));
   if (result == RULE_OK) web.send(200, "text/plain", "block rule removed");
@@ -2576,6 +2591,7 @@ static void handleUnblock() {
 static void handleAllowAdd() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   DomainRuleResult result = addAllow(web.arg("d"));
   if (result == RULE_OK) { web.send(200, "text/plain", "allow rule added"); return; }
@@ -2587,6 +2603,7 @@ static void handleAllowAdd() {
 static void handleAllowDel() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   DomainRuleResult result = removeAllow(web.arg("d"));
   if (result == RULE_OK) web.send(200, "text/plain", "allow rule removed");
@@ -2598,6 +2615,7 @@ static void handleAllowDel() {
 static void handleDhcpToggle() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   dhcpEnabled = !dhcpEnabled;
   saveDhcpCfg();
@@ -2682,6 +2700,7 @@ static int dhcpFindLeaseCtl() {
 static void handleDhcpLeaseCtl() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   int s = dhcpFindLeaseCtl();
   if (s < 0) { web.send(404, "text/plain", "no such lease"); return; }
@@ -2703,6 +2722,7 @@ static void handleDhcpLeaseCtl() {
 static void handleDhcpPool() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   int lo = web.arg("lo").toInt(), hi = web.arg("hi").toInt();
   if (lo < 1 || lo > 254 || hi < 1 || hi > 254 || lo > hi) {
@@ -2718,6 +2738,7 @@ static void handleDhcpPool() {
 static void handleDhcpReserve() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   uint8_t mac[6];
   if (!dhcpMacFromStr(web.arg("mac"), mac)) { web.send(400, "text/plain", "bad mac"); return; }
@@ -2750,6 +2771,7 @@ static void handleDhcpReserve() {
 static void handleDhcpUnreserve() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   uint8_t mac[6];
   if (!dhcpMacFromStr(web.arg("mac"), mac)) { web.send(400, "text/plain", "bad mac"); return; }
@@ -2766,6 +2788,7 @@ static void handleDhcpUnreserve() {
 static void handleSetStaticIp() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   if (web.arg("on") != "1") {
     staticIpOn = false;
@@ -2798,6 +2821,7 @@ static void handleSetStaticIp() {
 static void handleSetWifi() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   String ssid = web.arg("ssid");
   String pass = web.arg("pass");
@@ -2811,6 +2835,7 @@ static void handleSetWifi() {
 static void handleSigRequire() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   requireSigned = !requireSigned;
   saveSigReq();
@@ -3087,11 +3112,16 @@ static void beginBlocklistSwap() {
   // interrupted download leaves NO blocklist until the next success - but
   // custom rules still apply (numHashes==0 no longer gates them) and the
   // remote fetch retries every 60 s on an empty list, so it self-heals.
+  //
+  // IMPORTANT: close the File FIRST - esp_littlefs refuses to unlink an
+  // open file ("Has open FD"), so removing while `blocklist` is open
+  // silently kept the old list and forced ~2x staging space -> full FS.
+  if (blocklist) { blocklist.close(); }
   LittleFS.remove(BLOCKLIST_PATH);
   LittleFS.remove(BLOCKLIST_SIG_PATH);
   LittleFS.remove("/blocklist.new");
   LittleFS.remove("/blocklist.new.sig");
-  reopenBlocklist();  // live file is gone -> numHashes=0, bloom freed
+  reopenBlocklist();  // open fails -> numHashes=0, bloom freed
 }
 static bool commitNewBlocklist() {
   File f = LittleFS.open("/blocklist.new", "r");
@@ -3207,7 +3237,8 @@ static bool commitNewBlocklist() {
 // only downloads to /blocklist.new(.sig); all blocklist/bloom mutation stays
 // on loopTask (requestBlocklistUpdate drops the live list, finishBlocklistUpdate
 // commits) so the DNS hot path never races the swap.
-static volatile bool blUpdateBusy = false;  // request accepted -> commit done
+// blDlDone/blDlOk/blDlBytes/blDlTotal/blDlUrl/blDlMsg are the task->loopTask
+// handoff; blUpdateBusy itself is declared near rewriteMaintain (above).
 static volatile bool blDlDone = false;      // task finished network phase
 static volatile bool blDlOk = false;
 static volatile uint32_t blDlBytes = 0, blDlTotal = 0;
@@ -3800,6 +3831,7 @@ static void handleFwUpload() {
 static void handleAlias() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   IPAddress ip;
   if (!ip.fromString(web.arg("ip"))) { web.send(400, "text/plain", "bad ip"); return; }
@@ -3840,6 +3872,7 @@ static const size_t RESTORE_MAX_BYTES = 98304;  // 96 KB upload cap
 
 static void handleBackupCfg() {
   if (!checkAuth()) { requireAuth(); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   File f = LittleFS.open(BACKUP_PATH_TMP, "w");
   if (!f) { web.send(500, "text/plain", "cannot create backup file (filesystem error)"); return; }
   JsonDocument doc;
@@ -3911,6 +3944,7 @@ static void handleBackupCfg() {
 // Restore upload state (multipart, like the blocklist/firmware uploads).
 static bool rstGotFile = false;
 static bool rstWriteErr = false;
+static bool rstBlocked = false;  // refused: remote blocklist fetch owns LittleFS
 static bool rstTooBig = false;
 static size_t rstBytes = 0;
 static File rstFile;
@@ -3921,9 +3955,17 @@ static void handleRestoreUpload() {
   switch (u.status) {
     case UPLOAD_FILE_START:
       rstGotFile = false; rstWriteErr = false; rstTooBig = false; rstBytes = 0;
+      rstBlocked = false;
       if (rstFile) rstFile.close();
-      rstFile = LittleFS.open("/restore.tmp", "w");
-      if (!rstFile) { rstWriteErr = true; }
+      if (blUpdateBusy) {
+        // Restore rewrites every config file on LittleFS - the blfetch task
+        // owns the filesystem while it stages /blocklist.new.
+        rstBlocked = true;
+        LOGN("[restore] rejected: remote blocklist update in progress");
+      } else {
+        rstFile = LittleFS.open("/restore.tmp", "w");
+        if (!rstFile) { rstWriteErr = true; }
+      }
       break;
     case UPLOAD_FILE_WRITE:
       if (rstTooBig) break;  // already over cap - drain but don't store
@@ -3933,12 +3975,13 @@ static void handleRestoreUpload() {
       break;
     case UPLOAD_FILE_END:
       if (rstFile) rstFile.close();
-      rstGotFile = true;
+      rstGotFile = !rstBlocked;  // blocked uploads staged nothing
       break;
     case UPLOAD_FILE_ABORTED:
       if (rstFile) rstFile.close();
       LittleFS.remove("/restore.tmp");
       rstGotFile = false;
+      rstBlocked = false;
       break;
   }
 }
@@ -3960,6 +4003,11 @@ static void handleRestoreDone() {
     LittleFS.remove("/restore.tmp");
     web.send(code, "text/plain", msg);
   };
+  if (rstBlocked) {
+    rstBlocked = false;
+    web.send(409, "text/plain", "rejected: remote blocklist update in progress - try again when it finishes");
+    return;
+  }
   if (!rstGotFile) { fail(400, "no backup file uploaded"); return; }
   if (rstTooBig) { fail(413, "backup too large (max 96 KB)"); return; }
   if (rstWriteErr) { fail(500, "filesystem write failed - existing config kept"); return; }
@@ -4328,6 +4376,7 @@ static void handleRestoreDone() {
 static void handleDnsCacheFlush() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   cacheClear();   // blocklist lookup results
   memset(dedupBuf, 0, sizeof(dedupBuf)); dedupHead = 0;  // retry dedup window
@@ -4336,6 +4385,7 @@ static void handleDnsCacheFlush() {
 static void handleReboot() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   web.send(200, "text/plain", "rebooting");
   qdFlush();   // don't lose the last minute of query data on reboot
@@ -4345,6 +4395,7 @@ static void handleReboot() {
 static void handleFactoryReset() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   if (web.arg("confirm") != "FACTORY RESET") {
     web.send(400, "text/plain", "confirmation required: send confirm=FACTORY RESET");
@@ -4469,6 +4520,7 @@ static void handleWifiScan() {
 static void handleFwCheck() {
   if (!checkAuth()) { requireAuth(); return; }
   if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
   if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
   auto done = [&](const String& state, const String& msg) {
     fwCheckState = state; fwCheckMsg = msg; fwCheckMs = millis();
@@ -5129,6 +5181,8 @@ void setup() {
   web.on("/api/logout", HTTP_POST, []() {
     if (!checkAuth()) { web.send(401, "text/plain", "auth required"); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     authSession = "";
     web.sendHeader("Set-Cookie", "ab_sess=; Path=/; Max-Age=0; SameSite=Strict; HttpOnly");
     web.send(200, "text/plain", "logged out");
@@ -5150,6 +5204,8 @@ void setup() {
   web.on("/api/config", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     if (web.method() != HTTP_POST) { web.send(405, "text/plain", "use POST"); return; }
     String mode = web.arg("dns_mode");
     UpstreamMode requestedMode;
@@ -5231,6 +5287,8 @@ void setup() {
   web.on("/api/rewrites/add", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     long minutes = web.arg("m").toInt();
     String message;
     if (!rewriteAdd(web.arg("d").c_str(), web.arg("t").c_str(), (uint32_t)minutes, message)) {
@@ -5241,6 +5299,8 @@ void setup() {
   web.on("/api/rewrites/remove", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     String message;
     if (!rewriteRemove(web.arg("d").c_str(), web.arg("t").c_str(), message)) {
       web.send(400, "text/plain", message); return;
@@ -5250,6 +5310,8 @@ void setup() {
   web.on("/api/blocking/pause", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     long seconds = web.arg("s").toInt();
     blockingOn = false;
     resumeAt = seconds > 0 ? millis() + (uint32_t)seconds * 1000UL : 0;
@@ -5258,12 +5320,16 @@ void setup() {
   web.on("/api/blocking/resume", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     blockingOn = true; resumeAt = 0;
     web.send(200, "text/plain", "resumed");
   });
   web.on("/api/blocklist/settings", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     if (web.hasArg("u")) {
       String u = web.arg("u"); normalizeUpdateUrl(u);
       String host = u.substring(u.indexOf("://") + 3);
@@ -5287,6 +5353,8 @@ void setup() {
   web.on("/api/blocklist/update", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     requestBlocklistUpdate(updateUrl);
     web.send(200, "text/plain", updateStatus);
   });
@@ -5298,6 +5366,8 @@ void setup() {
   web.on("/api/password", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     String current = web.arg("current"), next = web.arg("next");
     if (!verifyPassword(current)) { web.send(400, "text/plain", "current password is incorrect"); return; }
     if (next.length() < 10 || next.length() > 64) {
@@ -5314,6 +5384,8 @@ void setup() {
   web.on("/api/wifi/forget", HTTP_POST, []() {
     if (!checkAuth()) { requireAuth(); return; }
     if (!checkToken()) { web.send(403, "text/plain", "bad token"); return; }
+    if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
+  if (blUpdateBusy) { web.send(409, "text/plain", "blocklist update in progress - try again when it finishes"); return; }
     web.send(200, "text/plain", "cleared - rebooting into setup portal");
     LittleFS.remove("/wifi.cfg");
     delay(500);
@@ -5401,7 +5473,9 @@ void loop() {
   // sync (time() > ~2020) so "daily 04:00" means real wall-clock time.
   // rbFiredSlot (persisted in /rb.cfg) stops a reboot inside the fire
   // minute from re-triggering forever.
-  if (rbMode && (uint32_t)time(nullptr) > 1600000000UL) {
+  // Deferred while a blocklist fetch owns LittleFS (qdFlush/saveRbCfg below
+  // write flash); the slot check re-fires on a later minute if still due.
+  if (rbMode && !blUpdateBusy && (uint32_t)time(nullptr) > 1600000000UL) {
     int64_t le = (int64_t)time(nullptr) + (int64_t)tzOffsetMin * 60;
     int32_t tod, dow; rbLocalParts(le, tod, dow);
     if (tod == rbMin && (rbMode == 1 || dow == rbDay)) {
@@ -5434,7 +5508,10 @@ void loop() {
     if (nowW - lastRetryMs >= 10000UL) {
       lastRetryMs = nowW;
       busy = true;
-      if (connectWiFi()) {
+      // connectWiFi() reads /wifi.cfg from LittleFS - skip while the blfetch
+      // task owns the filesystem (the fetch dies with the socket anyway and
+      // the empty-list auto-update retries once WiFi is back).
+      if (!blUpdateBusy && connectWiFi()) {
         wifiFailStreak = 0;
         upstreamApply();  // DHCP lease may have changed (matters for router mode)
         sntpApply();      // WiFi just came back - (re)start the clock if needed

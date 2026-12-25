@@ -680,22 +680,31 @@ once per machine).
     `#dlCombo` (only needed while `.dlfilters` was column); `#cFilter`
     keeps its reset. `dash_check.js` regenerated, esprima OK, both envs
     build.
-59. **Async blocklist update (2026-12-25)** — `fetchBlocklist()` ran
-    synchronously inside the web handler on loopTask: TLS handshake +
-    `http.GET()`/`writeToStream`/sig fetches could block >30 s without a
-    watchdog feed → TWDT reboot mid-update, and loop() stayed blocked for
-    minutes so DNS died network-wide and the browser lost the request.
+59. **Async blocklist update + littlefs exclusivity (2026-12-25)** —
+    `fetchBlocklist()` ran synchronously inside the web handler on
+    loopTask: TLS/GET stalls could trip the 30 s task watchdog → reboot,
+    and loop() stayed blocked for minutes so DNS died network-wide.
     Split it: `requestBlocklistUpdate()` (loopTask) validates, drops the
-    live list via `beginBlocklistSwap()` (~1x staging, self-heals via the
-    60 s empty-list retry), and spawns `blFetchTask` (core 0, 16 KB stack)
-    running `fetchBlocklistNet()` — network-only, writes just
-    `/blocklist.new(.sig)`, reports `blDlBytes`/`blDlTotal` progress.
+    live list via `beginBlocklistSwap()`, and spawns `blFetchTask`
+    (core 0, 16 KB stack) running `fetchBlocklistNet()` — network-only,
+    writes just `/blocklist.new(.sig)`, reports `blDlBytes`/`blDlTotal`.
     `loop()` sees `blDlDone` → `finishBlocklistUpdate()` runs the
     WDT-fed `commitNewBlocklist()` on loopTask. `updateStatus` shows
-    "downloading blocklist... N%" (throttled 2 s). Uploads are refused
-    with 409 while `blUpdateBusy` (staging-file conflict); `qdFlush` is
-    gated the same way (LittleFS writer exclusion). Verified: both envs
-    build. Flashed to COM4.
+    "downloading blocklist... N%" (throttled 2 s).
+    **littlefs is NOT thread-safe** — the task's writes raced loopTask's
+    LittleFS ops and panicked (`IntegerDivideByZero` in `lfs_alloc`,
+    decoded via addr2line on firmware.elf). While `blUpdateBusy`, loopTask
+    does ZERO LittleFS work: all 42 standard `checkToken` endpoints +
+    `handleBackupCfg` return 409, blocklist/restore uploads refuse
+    (`upBlocked`/`rstBlocked`), `qdFlush`, `rewriteMaintain`→`rewriteSave`,
+    `updateFsUsageCache`, `connectWiFi`'s `/wifi.cfg` read, and scheduled
+    reboot are all gated. DNS lookups skip the blocklist (`numHashes=0`).
+    **`beginBlocklistSwap` bug**: `LittleFS.remove(BLOCKLIST_PATH)` failed
+    silently on the open File ("Has open FD") so the live list was never
+    dropped → ~2× staging on an ~11.9 MB partition → full FS. Now closes
+    `blocklist` first. Verified live: 8.75 MB download → sig verified →
+    `ok: 1725194 domains, signed`, no reboot, DNS stayed up. Both envs
+    build; flashed to COM4.
 
 ## 5. Conventions & rules
 
