@@ -727,7 +727,12 @@ once per machine).
     `/api/blocklist/upload` is also refused (409) so it can't race.
     Dashboard: `blFile` input gained `multiple` (select .bin+.sig
     together); `blUpload` onclick now calls uploadstart then raw-fetches
-    each file to `:8081` (const `BLUP_PORT=8081`). Verified: `s3`/`s3-usb`
+    each file to `:8081` (const `BLUP_PORT=8081`). **CORS fix**: first
+    cut only sent `Access-Control-Allow-Origin` — the browser's
+    preflight also needs `Access-Control-Allow-Headers:
+    X-CSRF-Token, Content-Type` + `Access-Control-Allow-Methods:
+    POST, OPTIONS` on every response or fetch fails ("failed to
+    fetch"). Also logs each request line. Verified: `s3`/`s3-usb`
     build, `dash_check.js` regenerated + esprima OK.
 
 ## 5. Conventions & rules

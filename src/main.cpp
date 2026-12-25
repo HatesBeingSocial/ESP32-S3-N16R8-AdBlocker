@@ -3799,7 +3799,10 @@ static const uint16_t BLUP_PORT = 8081;
 static void blUpRespond(WiFiClient& c, int code, const char* text) {
   String r = "HTTP/1.1 " + String(code) + " " +
              (code == 200 ? "OK" : code == 204 ? "No Content" : "Error") +
-             "\r\nAccess-Control-Allow-Origin: *\r\nContent-Type: text/plain\r\n" +
+             "\r\nAccess-Control-Allow-Origin: *\r\n" +
+             "Access-Control-Allow-Headers: X-CSRF-Token, Content-Type\r\n" +
+             "Access-Control-Allow-Methods: POST, OPTIONS\r\n" +
+             "Content-Type: text/plain\r\n" +
              "Content-Length: " + String(strlen(text)) +
              "\r\nConnection: close\r\n\r\n" + text;
   c.print(r);
@@ -3834,6 +3837,9 @@ static void blUpTask(void*) {
       else delay(1);
     }
     if (!head.length() || !c.connected()) { c.stop(); continue; }
+    LOGN("[upload] request: ");
+    LOG(head.substring(0, head.indexOf('\r')).c_str());
+    LOGN("\n");
     if (head.startsWith("OPTIONS")) { blUpRespond(c, 204, ""); c.stop(); continue; }
     bool isSig = head.indexOf("/sig") >= 0;
     long clen = 0;
