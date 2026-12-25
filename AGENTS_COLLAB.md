@@ -145,11 +145,18 @@ pio test -e native           # host unit tests for qol_util.h
 - Factory reset via BOOT button (~5 s) or `/factoryreset`.
 
 ### Dashboard (`src/dashboard_html.h`)
-Single HTML doc: `<style>` then markup then `<script>`. Layout: fixed
-sidebar navigation (200px, sticky) + main content area (flex). Sections
+Single HTML doc: `<style>` then markup then `<script>`. Layout: sticky
+sidebar navigation (200px) + main content area (flex). Sections
 in sidebar: Overview, Query Log (`#dnslog`), Statistics (`#qstats`),
 Blocklist & Rules (`#lists`), Rewrites (`#rewrites`), Clients (`#clients`),
 Network (`#settings`), Device (`#device`).
+
+Header status groups device IP and upstream resolver on the left; time above
+date and theme/flush/reboot/logout actions sit on the right. IP and resolver
+pills are state-colored; date and time use neutral styling. Overview shows
+live query stats and blocking controls; resolver status is in the header.
+Query Log timezone selector displays only the UTC offset until opened, when
+each option includes its representative city.
 
 JS conventions: `const $=id=>...`, `el(tag,text,class)`, `api(path,data)`
 (fetch wrapper w/ auth+token), `toast()`, `fmt()`. State vars prefixed
@@ -190,11 +197,13 @@ once per machine).
    h3 13.5px, hero 56px, uppercase tracked table headers, tabular-nums
    on numeric cells, mono stack w/ fallbacks.
 4. **Logout button** — was `ghost` class; now standard `<button>` style.
-5. **Header pills** — pill row = IP (device IP, dotless) · resolver
-   (`pUp`, keeps dot) · date (`pDate`, `fmtDateLong` → `22 Dec, 2026`) ·
-   time (`pTime`, `fmtTime12` → `02:32:05 PM`, 12-h). Mobile ≤700px hides
-   date+time. `blkState` hero badge is now `.badge.solid` — solid green
-   (on) / amber (paused w/ auto-resume) / red (paused ∞), no dot.
+5. **Header pills** — IP (`pBlock`, `IP · <address>`) and resolver
+   (`pUp`, resolver name+IP) stack at the left; both are state-colored
+   pills with filled green/red states and white text. Date (`pDate`) and
+   time (`pTime`) stack at right, time above date, in neutral styling.
+   `pUpT` uptime pill removed. `blkState` hero badge is `.badge.solid` —
+   solid green (on) / amber (paused w/ auto-resume) / red (paused ∞), no dot.
+   Header actions are theme, Flush DNS, Reboot, Log Out.
 6. **DNS preset selector** — see §3. Plain-DNS banner removed
    (`plainBanner`, `plainFallback` hardcode deleted); `pUp` shows
    resolver name+IP.
@@ -816,6 +825,36 @@ once per machine).
     `width:100%` on `.pwwrap` + `justify-content:center;line-height:0` on
     `.pweye`, and preserved `translateY(-50%)` on `.pweye` hover/active.
     Both envs build; flashed `s3` to COM4.
+69. **Header clustering and Overview cleanup (2026-12-25)** — moved the
+    brand and DNS/IP pills into left header clusters, date/time and header
+    actions into right clusters, changed `pBlock` to `IP - <address>`, removed
+    `pUpT`, removed the Upstream DNS heading/card from Overview, and added
+    render guards for the removed table. Updated header/sidebar offsets and
+    mobile behavior. `dash_check.js` regenerated with balanced braces,
+    parens and brackets; both `s3` and `s3-usb` envs build successfully.
+    Flashed `s3` to COM4; device booted, Wi-Fi connected at `10.46.79.51`,
+    dashboard returned HTTP 200 and `/api/stats` returned auth-required.
+70. **Header and Overview polish (2026-12-25)** — centered left/right header
+    pill stacks, swapped time above date, made pills state-colored, removed
+    the DNS dot, changed IP separator to `·`, removed uptime from hero
+    subtitle, renamed Overview card headings, removed selected hint text,
+    changed DNS log count brackets to parentheses, and made Clear log YouTube
+    red. `dash_check.js` regenerated; both firmware envs validated and flash
+    to COM4 completed; dashboard returned HTTP 200 after reboot.
+71. **Header control and filter polish (2026-12-25)** — left pills now use
+    YouTube-red/green state fills with white text, time pill is neutral like
+    date, header/clear-log controls match toolbar button sizing and interactions,
+    theme button is 36 px, timezone filter shows a closed UTC-offset label while
+    native options retain city names, date filter is compacted, and block/ban
+    text uses YouTube red via `--bad-ink` and `#FF0000`. Both envs build,
+    dashboard JS balance clean, flashed to COM4, and HTTP returned 200 after
+    reboot.
+72. **Offline banner cleanup (2026-12-25)** — removed the left solid border
+    from `#offline.banner`, centered the banner contents and text. Regenerated
+    `dash_check.js`, both envs build, flashed `s3` to COM4, HTTP 200 after reboot.
+73. **Dashboard documentation refresh (2026-12-25)** — updated README dashboard
+    overview/query-log descriptions and corrected the dashboard architecture
+    and header-pill notes in this handoff to match current UI behavior.
 
 ## 5. Conventions & rules
 

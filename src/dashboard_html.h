@@ -16,31 +16,43 @@ const char kPage[] PROGMEM = R"HTML(<!doctype html><html lang=en><head><meta cha
 <title>AdBlock</title><style>
 :root{color-scheme:light;--page:#f6f6f4;--surface:#fcfcfb;--raised:#f0efec;--line:#e1e0d9;--axis:#c3c2b7;
 --ink:#0b0b0b;--ink2:#52514e;--muted:#76746e;--accent:#256abf;--accent-ink:#fff;--focus:#2a78d6;
---good:#0ca30c;--good-ink:#006300;--warn:#fab219;--warn-ink:#8a5a00;--bad:#FF0000;--bad-ink:#990000;
+--good:#0ca30c;--good-ink:#006300;--warn:#fab219;--warn-ink:#8a5a00;--bad:#FF0000;--bad-ink:#FF0000;
 --bad-wash:#FFF0F0;--warn-wash:#fdf3dc;--info-wash:#e8f0fb;
 --s-allowed:#2a78d6;--s-blocked:#FF0000;--s-cache:#1baf7a;--s-fwd:#eb6834;--s-local:#e87ba4;--s-other:#c3c2b7;
 --r:10px;--shadow:0 1px 2px rgba(0,0,0,.06)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--raised:#242423;
 --line:#2c2c2a;--axis:#383835;--ink:#f0efec;--ink2:#c3c2b7;--muted:#9a988f;--accent:#3987e5;--accent-ink:#06121f;--focus:#5598e7;
---good-ink:#3fc23f;--warn-ink:#fab219;--bad:#FF0000;--bad-ink:#ff9999;--bad-wash:#331111;--warn-wash:#2b2210;--info-wash:#13202f;
+--good-ink:#3fc23f;--warn-ink:#fab219;--bad:#FF0000;--bad-ink:#FF0000;--bad-wash:#331111;--warn-wash:#2b2210;--info-wash:#13202f;
 --s-allowed:#3987e5;--s-blocked:#FF0000;--s-cache:#199e70;--s-fwd:#d95926;--s-local:#d55181;--s-other:#4a4a46;--shadow:none}}
 :root[data-theme=dark]{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--raised:#242423;
 --line:#2c2c2a;--axis:#383835;--ink:#f0efec;--ink2:#c3c2b7;--muted:#9a988f;--accent:#3987e5;--accent-ink:#06121f;--focus:#5598e7;
 --good-ink:#3fc23f;--warn-ink:#fab219;--bad:#FF0000;--bad-ink:#ff9999;--bad-wash:#331111;--warn-wash:#2b2210;--info-wash:#13202f;
 --s-allowed:#3987e5;--s-blocked:#FF0000;--s-cache:#199e70;--s-fwd:#d95926;--s-local:#d55181;--s-other:#4a4a46;--shadow:none}
-*{box-sizing:border-box}[hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}html{scroll-padding-top:104px}
+*{box-sizing:border-box}[hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}html{scroll-padding-top:124px}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:var(--accent)}a:hover{text-decoration:none}code{background:var(--raised);padding:1px 6px;border-radius:5px;font-size:12.5px}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
-.bar{max-width:1180px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.01em;margin-right:auto}.brand svg{color:var(--good)}
+.bar{width:100%;margin:0;padding:10px 12px;display:flex;gap:8px 12px;align-items:center}
+.header-left{display:flex;align-items:center;gap:12px}
+.header-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.01em}.brand svg{color:var(--good)}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
+.left-pills{flex-direction:column;align-items:center;gap:4px}
+.right-pills{flex-direction:column;align-items:center;gap:4px}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:12px;font-weight:500;color:var(--ink2);background:var(--surface);text-decoration:none;white-space:nowrap}
+.pill.is-good{border-color:var(--good);color:var(--good-ink)}
+.pill.is-warn{border-color:var(--warn);color:var(--warn-ink)}
+.pill.is-bad{border-color:var(--bad);color:var(--bad-ink)}
+.pill.is-info{border-color:var(--accent);color:var(--accent)}
+.left-pills .pill.is-good{background:var(--good);border-color:var(--good);color:#fff}
+.left-pills .pill.is-bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.left-pills .pill.is-warn{background:var(--warn);border-color:var(--warn);color:#241700}
+.right-pills #pTime{background:var(--surface);border-color:var(--line);color:var(--ink2)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .is-good .dot{background:var(--good)}.is-warn .dot{background:var(--warn)}.is-bad .dot{background:var(--bad)}
 a.pill.is-info{border-color:var(--accent);color:var(--accent)}
-.sidebar{position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;width:200px;background:var(--surface);border-right:1px solid var(--line);flex:none;padding:14px 12px}
+.sidebar{position:sticky;top:82px;height:calc(100vh - 82px);overflow-y:auto;width:200px;background:var(--surface);border-right:1px solid var(--line);flex:none;padding:14px 12px}
 .sidebar a{display:block;padding:9px 12px;color:var(--ink2);text-decoration:none;border-radius:8px;font-weight:500;font-size:13.5px;letter-spacing:.01em;margin:0 0 2px}
 .sidebar a:hover{background:var(--raised);color:var(--ink)}.sidebar a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .hamburger{display:none;position:fixed;top:12px;left:12px;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:18px;min-width:40px;min-height:40px;align-items:center;justify-content:center}
@@ -77,24 +89,29 @@ h2{font-size:17px;margin:26px 0 12px;font-weight:600;letter-spacing:-.01em}h3{fo
 .seg button.on[data-qs=b]{background:var(--raised);border-color:var(--bad);color:var(--bad-ink)}
 .seg button.on[data-qs=f]{background:var(--raised);border-color:var(--warn);color:var(--warn-ink)}
 .seg button.on[data-qs=r]{background:var(--raised);border-color:var(--accent);color:var(--accent)}
-.banner{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:var(--r);padding:10px 14px;margin:0 0 10px;background:var(--surface)}
-.banner.bad{border-left-color:var(--bad);background:var(--bad-wash)}.banner.warn{border-left-color:var(--warn);background:var(--warn-wash)}.banner.info{border-left-color:var(--accent);background:var(--info-wash)}
-.banner p{margin:0;flex:1 1 320px}
+.banner{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin:0 0 10px;background:var(--surface)}
+.banner.bad{background:var(--bad-wash)}.banner.warn{background:var(--warn-wash)}.banner.info{background:var(--info-wash)}
+.banner p{margin:0;flex:1 1 320px;text-align:center}
 button,input,select{font:inherit;color:var(--ink)}
 button{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;min-height:36px;font-weight:600;letter-spacing:.01em;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .08s ease,box-shadow .15s ease,filter .15s ease}
 button:not(:disabled):hover{border-color:var(--axis);transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.14);filter:brightness(1.06)}
 button:not(:disabled):active{transform:translateY(0) scale(.97);box-shadow:none;filter:brightness(.94)}
 button:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none;filter:none}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-button.header-action{font-weight:600}
+button.header-action{font-weight:600;padding:8px 13px;min-height:36px}
 #dnsflush.header-action{background:#256abf;border-color:#256abf;color:#fff}
 #reboot.header-action{background:#fab219;border-color:#fab219;color:#241700}
-#logout.header-action{background:#b91c1c;border-color:#b91c1c;color:#fff}
+#logout.header-action{background:#FF0000;border-color:#FF0000;color:#fff}
+#dlClear.danger{background:var(--raised);border-color:var(--line);color:#FF0000;padding:8px 13px;min-height:36px}
+button.header-action:not(:disabled):hover,#dlClear.danger:not(:disabled):hover{filter:brightness(1.08);transform:translateY(-1px)}
+button.header-action:not(:disabled):active,#dlClear.danger:not(:disabled):active{transform:translateY(0) scale(.97);box-shadow:none}
+button#theme.ghost{width:36px;height:36px;padding:6px;font-size:18px;display:inline-flex;align-items:center;justify-content:center}
 button.danger{color:var(--bad-ink)}button.warn{color:var(--warn-ink)}button.blkbtn{background:var(--raised);border-color:var(--bad);color:var(--bad-ink)}button.allowbtn{background:var(--raised);border-color:var(--good);color:var(--good-ink)}button.ghost{background:none;border-color:transparent;color:var(--accent);padding:4px 6px;min-height:0}
 button.hv-good:not(:disabled):hover,button.allowbtn:not(:disabled):hover,#blSave:not(:disabled):hover,#dhcpPoolBtn:not(:disabled):hover,#dhcpBtn:not(:disabled):hover,#pSave:not(:disabled):hover,.seg button[data-qs=a]:not(:disabled):hover{background:var(--good);border-color:var(--good);color:#fff}
 button.hv-accent:not(:disabled):hover,#blNow:not(:disabled):hover,#blUpload:not(:disabled):hover,#upCheck:not(:disabled):hover,#fwUpload:not(:disabled):hover,#imp:not(:disabled):hover,#flush:not(:disabled):hover,#sipOff:not(:disabled):hover,#sigReq:not(:disabled):hover,.seg button[data-qs=all]:not(:disabled):hover,.seg button[data-qs=r]:not(:disabled):hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 button.hv-warn:not(:disabled):hover,button.warn:not(:disabled):hover,#devReboot:not(:disabled):hover,.seg button[data-qs=f]:not(:disabled):hover,.seg button[data-pause]:not(:disabled):hover{background:var(--warn);border-color:var(--warn);color:#241700}
 button.hv-bad:not(:disabled):hover,button.danger:not(:disabled):hover,button.blkbtn:not(:disabled):hover,.seg button[data-qs=b]:not(:disabled):hover,.chip button:not(:disabled):hover{background:var(--bad);border-color:var(--bad);color:#fff}
+#dlClear.danger:not(:disabled):hover{background:var(--bad);border-color:var(--bad);color:#fff}
 button.ghost:not(:disabled):hover{background:var(--raised);border-color:var(--line);filter:none;box-shadow:none}
 button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 .row button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -107,6 +124,11 @@ input[type=checkbox]{min-height:0;width:16px;height:16px;accent-color:var(--acce
 .dlfilters>#dlSug{flex:1 1 200px;min-width:150px}
 .dlfilters>#dlCombo{flex:0 1 160px;min-width:120px}
 .dlfilters>#dlResult,.dlfilters>#dlDate{flex:0 0 auto}
+.dl-tz{position:relative}
+.dl-tz select{color:transparent;width:110px}
+.dl-tz select option{color:var(--ink)}
+.dl-tz .tz-label{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--ink);pointer-events:none;font-size:12.5px;white-space:nowrap}
+#dlDate{width:134px;height:36px;padding:6px 8px}
 .dlfilters .dl-tz{flex:none}
 .dlactions{display:flex;align-items:center;gap:8px;flex:none}
 .dl-count{font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--muted);white-space:nowrap}
@@ -193,8 +215,9 @@ details summary{cursor:pointer;color:var(--accent);font-size:12.5px;margin-top:8
 .pweye:not(:disabled):hover{color:var(--ink);background:none;border-color:transparent;box-shadow:none;filter:none;transform:translateY(-50%)}
 .pweye:not(:disabled):active{transform:translateY(-50%) scale(.92);box-shadow:none;filter:none}
 @media (max-width:560px){.hero .big{font-size:40px}.bar{padding:8px 12px}main{padding:10px 12px 72px}.blist{grid-template-columns:auto 1fr auto}.blist .p{display:none}}
-@media (max-width:700px){#theme,#dnsflush,#reboot,#logout{order:2}.pills{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#pDate,#pTime{display:none}html{scroll-padding-top:124px}}
+@media (max-width:700px){.bar{flex-wrap:wrap}.header-left{flex:1}.header-right{margin-left:auto}.right-pills{display:none}html{scroll-padding-top:124px}}
 @media (max-width:768px){
+html{scroll-padding-top:124px}
 main{padding:10px 12px 50px}
 .card{padding:12px 14px}
 .grid{grid-template-columns:1fr}
@@ -263,9 +286,10 @@ th,td{padding:5px 5px}
 </form></div>
 <header class=top><div class=bar>
 <button class=hamburger id=hamburger aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
-<div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
-<div class=pills><span id=pBlock class=pill><span>…</span></span><span id=pUp class=pill><i class=dot></i><span>…</span></span><span id=pDate class=pill><span>…</span></span><span id=pTime class=pill><span>…</span></span><span id=pUpT class=pill title="Uptime"><span>…</span></span></div>
-<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class="header-action">Flush DNS</button><button id=reboot class="header-action">Reboot</button><button id=logout class="header-action">Log Out</button></div></header>
+<div class=header-left><div class=brand><svg width=22 height=22 viewBox="0 0 24 24" aria-hidden=true><path fill=currentColor d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6L7.4 12.2l1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>AdBlock</div>
+<div class="pills left-pills"><span id=pBlock class=pill><span>IP · …</span></span><span id=pUp class=pill><span>…</span></span></div></div>
+<div class=header-right><div class="pills right-pills"><span id=pTime class=pill><span>…</span></span><span id=pDate class=pill><span>…</span></span></div>
+<button id=theme class=ghost title="Theme: auto" aria-label="Switch theme">&#9680;</button><button id=dnsflush class="header-action">Flush DNS</button><button id=reboot class="header-action">Reboot</button><button id=logout class="header-action">Log Out</button></div></div></header>
 <div style="display:flex;min-height:calc(100vh-64px)">
 <nav class=sidebar id=sidebar aria-label=Sections><a href=#overview class=on>Overview</a><a href=#dnslog>Query Log</a><a href=#qstats>Statistics</a><a href=#lists>Blocklist &amp; Rules</a><a href=#rewrites>Rewrites</a><a href=#clients>Clients</a><a href=#settings>Network</a><a href=#device>Device</a></nav>
 <main>
@@ -275,9 +299,8 @@ th,td{padding:5px 5px}
 <div class=ctl><div class=badge id=blkState></div><div class=seg role=group aria-label="Pause blocking"><button data-pause=300>Pause 5 min</button><button data-pause=3600>Pause 1 h</button><button data-pause=0>Pause</button><button id=resume class=primary hidden>Resume blocking</button></div></div></div>
 <div class=tiles id=tiles></div>
 <div class=grid style="margin-top:12px;align-items:start">
-<div class=card><h3>How queries were answered</h3><div class=hint>Since boot</div><div class=stack id=ansBar></div><div class=blist id=ansList></div></div>
-<div class=card><h3>Top queries</h3><div class=hint>Since boot · busiest domains</div><div id=topQ></div>
-<div class=hint>Busiest domains by query count. Counters restart when the device reboots.</div></div>
+<div class=card><h3>How Queries Were Answered</h3><div class=stack id=ansBar></div><div class=blist id=ansList></div></div>
+<div class=card><h3>Top Queries</h3><div id=topQ></div></div>
 <div class=card><h3>Device Diagnostics</h3>
 <div class=devsec>Hardware</div>
 <div class=devrow><div class=devlab>Temperature<b id=tmpV>–</b></div><div class=meter style="margin:4px 0"><i id=tmpB></i></div></div>
@@ -289,10 +312,7 @@ th,td{padding:5px 5px}
 <div class=devrow><div class=devlab>File System<b id=fsV>–</b></div><div class=meter style="margin:4px 0"><i id=fsB></i></div></div>
 <div class=devrow><div class=devlab>Firmware<b id=fwV>–</b></div><div class=meter style="margin:4px 0"><i id=fwB></i></div></div>
 <div class=devrow><div class=devlab>Blocklist<b id=blV>–</b></div><div class=meter style="margin:4px 0"><i id=blB></i></div></div>
-<div class=hint>Memory and storage bars fill as they are used; red means over 85% used.</div></div></div>
-<h2>Upstream DNS</h2><div class=card><div class=tw><table id=ups><thead><tr><th>Upstream</th><th>Transport</th><th>State</th></tr></thead><tbody></tbody></table></div>
-<div class=hint style=margin-top:6px>The target firmware uses one UDP resolver at a time; it does not expose upstream health probes or encrypted DNS settings.</div>
-</div>
+ </div></div>
 </section>
 
 <section id=dnslog hidden><h2>DNS Query Log <span id=dlInfo class=dl-count aria-live=polite></span></h2><div class=card>
@@ -301,7 +321,7 @@ th,td{padding:5px 5px}
 <div class=combo id=dlSug><input id=dlFilter type=search placeholder="Filter domain, IP or result" aria-label="Filter query log" autocomplete=off><div id=dlSugList class=combo-list hidden></div></div>
 <div class=combo id=dlCombo><input id=dlClient placeholder="All clients" aria-label="Filter by client" autocomplete=off><div id=dlComboList class=combo-list hidden></div></div>
 <select id=dlResult aria-label="Filter by result"><option value="">All results<option value=allowed style="color:var(--good-ink)">Allowed<option value=blocked style="color:var(--bad-ink)">Blocked<option value=failed style="color:var(--warn-ink)">Failed<option value=rewritten style="color:var(--accent)">Rewritten</select>
-<span class="hint dl-tz" style="display:inline-flex;align-items:center;gap:6px;margin:0"><select id=tzOff aria-label="Time zone"></select></span>
+<span class="hint dl-tz" style="display:inline-flex;align-items:center;gap:6px;margin:0"><span id=tzLabel class=tz-label>UTC +00:00</span><select id=tzOff aria-label="Time zone"></select></span>
 <input id=dlDate type=date aria-label="Filter by date">
 </div>
 <div class=dlactions><button id=dlPause class=warn>Pause</button><button id=dlClear class=danger>Clear log</button></div></div>
@@ -598,14 +618,13 @@ function adapt(s){
 }
 function render(s){const d=s.dns,bl=s.blocklist;
  document.title=(s.blocking?'':'(paused) ')+'AdBlock · '+s.hostname;
- setPill('pBlock',s.ip||'…');
+ setPill('pBlock','IP · '+(s.ip||'…'),String(s.ip||'')!=='0.0.0.0'?'good':'bad');
  setPill('pUp',(s.upstreams[0]&&s.upstreams[0].name)||'DNS',String(s.ip||'')!=='0.0.0.0'?'good':'bad');
  setPill('pDate',s.now);
- setPill('pTime',s.timeSynced?s.nowT:'clock not synced',s.timeSynced?'good':'warn');
- setPill('pUpT',s.uptime,'info');
+ setPill('pTime',s.timeSynced?s.nowT:'clock not synced','undefined');
  // Hero + blocking control
  $('heroPct').textContent=pct(d.blocked,d.queries)+'%';
- $('heroSub').textContent=fmt(d.blocked)+' of '+fmt(d.queries)+' queries blocked since boot ('+s.uptime+')';
+ $('heroSub').textContent=fmt(d.blocked)+' of '+fmt(d.queries)+' queries blocked since boot';
  const bs=$('blkState');bs.className='badge solid is-'+(s.blocking?'good':s.resumeIn?'warn':'bad');bs.textContent=s.blocking?'Blocking is on':(s.resumeIn?'Paused, resumes in '+Math.ceil(s.resumeIn/60)+' min':'Paused until you resume');
  $('resume').hidden=s.blocking;
  // Tiles
@@ -628,10 +647,6 @@ function render(s){const d=s.dns,bl=s.blocklist;
  $('ansBar').replaceChildren(...parts.filter(p=>p[1]>0).map(p=>{const i=el('i');i.style.flexGrow=p[1];i.style.background='var('+p[2]+')';i.title=p[0]+': '+fmt(p[1])+' ('+pct(p[1],tot)+'%)';return i}));
  if(!d.queries){const i=el('i');i.style.flexGrow=1;i.style.background='var(--raised)';$('ansBar').replaceChildren(i)}
  $('ansList').replaceChildren(...parts.flatMap(p=>{const sw=el('i',undefined,'sw');sw.style.background='var('+p[2]+')';return [sw,el('span',p[0]),el('span',fmt(p[1]),'n'),el('span',pct(p[1],tot)+'%','p')]}));
- // Upstreams: single resolver - name, transport, state.
- $('ups').tBodies[0].replaceChildren(...s.upstreams.map(u=>{const tr=el('tr'),td=el('td');td.append(stateBadge(u.state));
-  tr.append(el('td',u.name,'mono'),el('td',transport(u.name,u.encrypted)),td);return tr}));
- if(!s.upstreams.length){const tr=el('tr'),td=el('td','No lookups forwarded yet','hint');td.colSpan=3;tr.append(td);$('ups').tBodies[0].append(tr)}
  // Blocklist
  const st=el('div',undefined,'badge is-warn');st.append(el('i',undefined,'dot'),'Last Update: '+(bl.lastResult||'Never'));
  const dl=el('dl',undefined,'kv');for(const [k,v] of [['Domains',fmt(bl.entries)+' on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')]])dl.append(el('dt',k),el('dd',v));
@@ -850,7 +865,7 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
  if(!dlData){tb.replaceChildren();$('dlInfo').textContent='';$('dlEmpty').textContent='';return}
  const f=dlFilter.toLowerCase(),rows=(dlData.e||[]).filter(e=>(!f||(e.d+' '+e.ip+' '+e.r).toLowerCase().includes(f))&&(!dlResult||e.r===dlResult)&&(!dlDate||dlDateOf(e)===dlDate)&&dlClientMatch(e));
  $('dlPause').textContent=dlData.on?'Pause':'Resume';
- $('dlInfo').textContent='['+(dlData.e||[]).length+' entries of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused')+']';
+ $('dlInfo').textContent='('+(dlData.e||[]).length+' entries of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused')+')';
  tb.replaceChildren(...rows.map(e=>{const tr=el('tr'),tm=el('td',undefined,'mono'),ip=el('td',undefined,'mono'),dm=el('td',undefined,'mono'),qt=el('td',qtypeName(e.q),'mono'),rs=el('td'),ac=el('td');
   const[f1,f2]=fmtDlTime(e);tm.append(el('div',f1));if(f2)tm.append(el('div',f2,'ink2'));
   const nm=dlClientName(e.ip);if(nm){ip.append(el('div',nm,'hint'));ip.append(el('div',e.ip))}
@@ -898,7 +913,8 @@ async function loadDhcp(){if(!last||!last.dhcp)return;
    tr.append(ac);return tr}));
   $('dhcpEmpty').hidden=rows.length>0;
  }catch(e){}}
-function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){for(const o of s.options)if(+o.value===tzMin){s.value=o.value;break}}}
+function utcLabel(m){const h=m/60,sign=m<0?'-':'+',a=Math.abs(h),hh=Math.floor(a),mm=Math.round((a-hh)*60);return 'UTC '+sign+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')}
+function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){for(const o of s.options)if(+o.value===tzMin){s.value=o.value;break}}if($('tzLabel'))$('tzLabel').textContent=utcLabel(tzMin)}
 // timezone select: real-world UTC offsets, each labelled with a representative city
 (function(){const s=$('tzOff'),zones=[
  [-720,'Baker Island'],[-660,'Pago Pago'],[-600,'Honolulu'],[-570,'Marquesas Is.'],[-540,'Adak'],
@@ -910,7 +926,7 @@ function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){f
  [660,'Solomon Is.'],[690,'Norfolk'],[720,'Auckland'],[765,'Chatham'],[780,'Tonga'],[840,'Kiritimati']];
  for(const [m,city] of zones){const h=m/60,sign=m<0?'-':'+',a=Math.abs(h),hh=Math.floor(a),mm=Math.round((a-hh)*60);
   const o=el('option','UTC '+sign+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' '+city);o.value=m;s.append(o)}
- s.value=String(tzMin);s.onchange=()=>{tzMin=+s.value;api('/settz',{off:s.value})}})();
+ s.value=String(tzMin);$('tzLabel').textContent=utcLabel(tzMin);s.onchange=()=>{tzMin=+s.value;$('tzLabel').textContent=utcLabel(tzMin);api('/settz',{off:s.value})}})();
 function syncDlSug(){const s=new Set();for(const e of dlData.e){s.add(e.d);s.add(e.ip)}dlSugSet=[...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}
 function dlSugItems(v){v=(v||'').trim().toLowerCase();if(!v)return[];return dlSugSet.filter(t=>t.toLowerCase().includes(v)).slice(0,12)}
 function renderDlSug(v){dlSugClist.replaceChildren(...dlSugItems(v).map(t=>{const d=el('div');d.append(el('span',t,'cip'));

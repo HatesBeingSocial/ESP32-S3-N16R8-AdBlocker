@@ -158,14 +158,13 @@ function adapt(s){
 }
 function render(s){const d=s.dns,bl=s.blocklist;
  document.title=(s.blocking?'':'(paused) ')+'AdBlock · '+s.hostname;
- setPill('pBlock',s.ip||'…');
+ setPill('pBlock','IP · '+(s.ip||'…'),String(s.ip||'')!=='0.0.0.0'?'good':'bad');
  setPill('pUp',(s.upstreams[0]&&s.upstreams[0].name)||'DNS',String(s.ip||'')!=='0.0.0.0'?'good':'bad');
  setPill('pDate',s.now);
- setPill('pTime',s.timeSynced?s.nowT:'clock not synced',s.timeSynced?'good':'warn');
- setPill('pUpT',s.uptime,'info');
+ setPill('pTime',s.timeSynced?s.nowT:'clock not synced','undefined');
  // Hero + blocking control
  $('heroPct').textContent=pct(d.blocked,d.queries)+'%';
- $('heroSub').textContent=fmt(d.blocked)+' of '+fmt(d.queries)+' queries blocked since boot ('+s.uptime+')';
+ $('heroSub').textContent=fmt(d.blocked)+' of '+fmt(d.queries)+' queries blocked since boot';
  const bs=$('blkState');bs.className='badge solid is-'+(s.blocking?'good':s.resumeIn?'warn':'bad');bs.textContent=s.blocking?'Blocking is on':(s.resumeIn?'Paused, resumes in '+Math.ceil(s.resumeIn/60)+' min':'Paused until you resume');
  $('resume').hidden=s.blocking;
  // Tiles
@@ -188,10 +187,6 @@ function render(s){const d=s.dns,bl=s.blocklist;
  $('ansBar').replaceChildren(...parts.filter(p=>p[1]>0).map(p=>{const i=el('i');i.style.flexGrow=p[1];i.style.background='var('+p[2]+')';i.title=p[0]+': '+fmt(p[1])+' ('+pct(p[1],tot)+'%)';return i}));
  if(!d.queries){const i=el('i');i.style.flexGrow=1;i.style.background='var(--raised)';$('ansBar').replaceChildren(i)}
  $('ansList').replaceChildren(...parts.flatMap(p=>{const sw=el('i',undefined,'sw');sw.style.background='var('+p[2]+')';return [sw,el('span',p[0]),el('span',fmt(p[1]),'n'),el('span',pct(p[1],tot)+'%','p')]}));
- // Upstreams: single resolver - name, transport, state.
- $('ups').tBodies[0].replaceChildren(...s.upstreams.map(u=>{const tr=el('tr'),td=el('td');td.append(stateBadge(u.state));
-  tr.append(el('td',u.name,'mono'),el('td',transport(u.name,u.encrypted)),td);return tr}));
- if(!s.upstreams.length){const tr=el('tr'),td=el('td','No lookups forwarded yet','hint');td.colSpan=3;tr.append(td);$('ups').tBodies[0].append(tr)}
  // Blocklist
  const st=el('div',undefined,'badge is-warn');st.append(el('i',undefined,'dot'),'Last Update: '+(bl.lastResult||'Never'));
  const dl=el('dl',undefined,'kv');for(const [k,v] of [['Domains',fmt(bl.entries)+' on LittleFS'+(bl.inMemory?' (PSRAM bloom)':'')]])dl.append(el('dt',k),el('dd',v));
@@ -410,7 +405,7 @@ function renderDnsLog(){const tb=$('dlT').tBodies[0];if(!tb)return;
  if(!dlData){tb.replaceChildren();$('dlInfo').textContent='';$('dlEmpty').textContent='';return}
  const f=dlFilter.toLowerCase(),rows=(dlData.e||[]).filter(e=>(!f||(e.d+' '+e.ip+' '+e.r).toLowerCase().includes(f))&&(!dlResult||e.r===dlResult)&&(!dlDate||dlDateOf(e)===dlDate)&&dlClientMatch(e));
  $('dlPause').textContent=dlData.on?'Pause':'Resume';
- $('dlInfo').textContent='['+(dlData.e||[]).length+' entries of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused')+']';
+ $('dlInfo').textContent='('+(dlData.e||[]).length+' entries of '+dlData.cap+' entries'+(dlData.on?'':' · collection paused')+')';
  tb.replaceChildren(...rows.map(e=>{const tr=el('tr'),tm=el('td',undefined,'mono'),ip=el('td',undefined,'mono'),dm=el('td',undefined,'mono'),qt=el('td',qtypeName(e.q),'mono'),rs=el('td'),ac=el('td');
   const[f1,f2]=fmtDlTime(e);tm.append(el('div',f1));if(f2)tm.append(el('div',f2,'ink2'));
   const nm=dlClientName(e.ip);if(nm){ip.append(el('div',nm,'hint'));ip.append(el('div',e.ip))}
@@ -458,7 +453,8 @@ async function loadDhcp(){if(!last||!last.dhcp)return;
    tr.append(ac);return tr}));
   $('dhcpEmpty').hidden=rows.length>0;
  }catch(e){}}
-function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){for(const o of s.options)if(+o.value===tzMin){s.value=o.value;break}}}
+function utcLabel(m){const h=m/60,sign=m<0?'-':'+',a=Math.abs(h),hh=Math.floor(a),mm=Math.round((a-hh)*60);return 'UTC '+sign+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')}
+function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){for(const o of s.options)if(+o.value===tzMin){s.value=o.value;break}}if($('tzLabel'))$('tzLabel').textContent=utcLabel(tzMin)}
 // timezone select: real-world UTC offsets, each labelled with a representative city
 (function(){const s=$('tzOff'),zones=[
  [-720,'Baker Island'],[-660,'Pago Pago'],[-600,'Honolulu'],[-570,'Marquesas Is.'],[-540,'Adak'],
@@ -470,7 +466,7 @@ function syncTzSel(){const s=$('tzOff');if(s&&String(s.value)!==String(tzMin)){f
  [660,'Solomon Is.'],[690,'Norfolk'],[720,'Auckland'],[765,'Chatham'],[780,'Tonga'],[840,'Kiritimati']];
  for(const [m,city] of zones){const h=m/60,sign=m<0?'-':'+',a=Math.abs(h),hh=Math.floor(a),mm=Math.round((a-hh)*60);
   const o=el('option','UTC '+sign+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' '+city);o.value=m;s.append(o)}
- s.value=String(tzMin);s.onchange=()=>{tzMin=+s.value;api('/settz',{off:s.value})}})();
+ s.value=String(tzMin);$('tzLabel').textContent=utcLabel(tzMin);s.onchange=()=>{tzMin=+s.value;$('tzLabel').textContent=utcLabel(tzMin);api('/settz',{off:s.value})}})();
 function syncDlSug(){const s=new Set();for(const e of dlData.e){s.add(e.d);s.add(e.ip)}dlSugSet=[...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}
 function dlSugItems(v){v=(v||'').trim().toLowerCase();if(!v)return[];return dlSugSet.filter(t=>t.toLowerCase().includes(v)).slice(0,12)}
 function renderDlSug(v){dlSugClist.replaceChildren(...dlSugItems(v).map(t=>{const d=el('div');d.append(el('span',t,'cip'));

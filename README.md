@@ -24,9 +24,11 @@ portal handles first-boot Wi-Fi setup.
 - TTL ≤ 30 s, expiry-aware, survives reboot; requires SNTP sync
 
 **Dashboard** (`http://s3adblock.local`, HTTP Basic Auth + CSRF + brute-force brake)
-- Overview: live stats, hero blocked-count, upstream resolver status, pause/resume blocking
+- Header status: device IP, upstream resolver, date and time; Overview shows live stats,
+  blocked-query hero, and pause/resume blocking controls
 - Query Log: per-query table with client combobox (search by IP/name/MAC), suggestive domain/IP
-  search, result/date filters, timezone selector, pause/clear, per-row Allow/Block actions
+  search, result/date filters, UTC-offset selector (city names shown in its choices), pause/clear,
+  per-row Allow/Block actions
 - Statistics: per-domain allowed/blocked/failed/rewritten counts, Show-N filter, color-coded per-outcome rows
 - Blocklist & Rules, Rewrites, Clients (rename/ban), Network (Wi-Fi popup, static IP, DHCP lease
   table with pool config + reservations, upstream DNS
